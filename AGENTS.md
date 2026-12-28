@@ -4,7 +4,11 @@
 
 Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creative decisions and [League Tools Guide.md](League%20Tools%20Guide.md) for the current commands. The guidelines describe the desired edit. The scripts automate part of that guidance. Follow the creator's latest instructions when the two differ.
 
-**Current scope** — The automation update has been tested with temporary exports and a plan on cached Ambessa analysis. The Ambessa match is finished. Preserve its local regression collection. No new full video has been commissioned.
+For development tasks, read the [Development Roadmap](Development%20Roadmap.md) for priorities, status and validation plans, then [Design Decisions](Design%20Decisions.md) for the reasoning, proposed values and exceptions. Resume from these documents after compaction or in a fresh session. Check the latest creator instructions and repository state before acting.
+
+**Current scope** — Phases 1 and 2 shipped in `ef5de11`. Match #1 is finished. Preserve its local regression collection. Phase 3 is under discussion. The creator wants R activations to carry very high editorial importance. The proposed 95/100 weight, timing windows and exceptions are untested. Neither implementation nor a Match #2 edit has been requested yet.
+
+Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
 ## Working environment
 
