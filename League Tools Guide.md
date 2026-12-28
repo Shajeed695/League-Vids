@@ -1,13 +1,19 @@
 # League editing tools
 
-Drag one recording onto **League Edit.cmd**. The output is **Edits/League/<recording name>/Match.mp4**. The editor uses local analysis, FFmpeg and a cached Riot item catalog. It never publishes a video. The first run takes longer because it creates analysis files. Leave several GB free for temporary video and audio files.
+Drag one recording onto **League Edit.cmd**. The output is **Edits/League/Match #N/Match #N.mp4**. The editor uses local analysis, FFmpeg and a cached Riot item catalog. It never publishes a video. The first run takes longer because it creates analysis files. Leave several GB free for temporary video and audio files.
+
+## Match numbers
+
+Use one permanent number per recording. Match #1 is Ambessa. Use `Regression/Match #N/` for clips from one match and `Edits/League/Match #N/Match #N.mp4` for its edit. Use that same number for any other single-match folder. Encode the space and hash as %20%23 in Markdown links.
+
+Keep `matches.sqlite3` in the project root even after deleting footage. This local index is created on first use. Back it up when moving computers. The launcher prints the assigned number. Ordinary OBS filenames get the next number, starting at 2. Identical file contents keep the same number across renames. Changed bytes count as a different recording. An explicit filename such as `Match #2.mp4` requests that number and conflicts are rejected. Register the recording before creating its clip folder. Existing numbered folders reserve their numbers.
 
 ## Review first
 
 To inspect the proposed cuts before encoding, run this from PowerShell in the League Vids folder.
 
 ~~~powershell
-.\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\ambessa adc game 1.mp4" --plan-only
+.\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\OBS recording.mp4" --plan-only
 ~~~
 
 Review **Review.md** for commentary, jump times, purchases, missing sounds and detected events. **plan.json** lists frame ranges, protected intervals and HUD events. **suggested.csv** holds editable source ranges. The first frame is included and the last is excluded. Follow the [channel guidelines](League%20Editing%20Guidelines.md) and watch the result before publishing. Check the first wave, reactions, chases, shop changes and last frames for the desktop. Automatic recognition can miss a fight without significant damage or a score change.
@@ -15,10 +21,10 @@ Review **Review.md** for commentary, jump times, purchases, missing sounds and d
 For a manual edit, copy suggested.csv to mine.csv, adjust start and end in source seconds and run the following command. Manual rows replace automatic selection. The renderer recalculates transitions and purchases. No project file is generated.
 
 ~~~powershell
-.\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\ambessa adc game 1.mp4" "Edits\League\ambessa adc game 1\mine.csv"
+.\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\OBS recording.mp4" "Edits\League\Match #2\mine.csv"
 ~~~
 
-Reruns replace the review files and, after successful verification, Match.mp4. Save copies you want to keep. Give each source a unique name. If a recording changes, archive its entire analysis directory first.
+Reruns replace the review files and, after successful verification, the numbered MP4. Save copies you want to keep. Use the same original file to resume an edit.
 
 ## Settings
 

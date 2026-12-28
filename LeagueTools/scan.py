@@ -1,14 +1,14 @@
 import json
 import sys
 import wave
-from pathlib import Path
 
 import cv2
 import numpy as np
+from matches import edit_dir
 from scenedetect import FrameTimecode
 from scenedetect.detectors import ContentDetector
 
-out = Path(__file__).resolve().parents[1] / "Edits" / "League" / Path(sys.argv[1]).stem
+out, _ = edit_dir(sys.argv[1])
 cap = cv2.VideoCapture(str(out / "scan.avi"))
 det = ContentDetector(threshold=24, min_scene_len=4)
 audio = wave.open(str(out / "voice.wav"), "rb")

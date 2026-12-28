@@ -28,7 +28,7 @@ These observations come from sampling [the supplied reference](References/bausff
 
 - **Keep every fight the player participates in**, including routine kills, mistakes and unsuccessful chases. Start a few seconds before commitment, earlier if a bush setup, flank or prediction matters. Keep the engage, chase, kill or escape, consequences and reaction together at normal speed.
 - **Follow connected plays continuously.** If a pick leads directly into an objective, stay through the objective and reset. A death, a camera move or a quiet stretch during a chase is not a cut point by itself.
-- **Ambessa example, around 10:30 in the previous edit.** Keep one uninterrupted sequence from waiting in the bot bush through the Katarina chase and kill, the team's Baron take and the recall after Baron. Never jump straight from the chase to Baron.
+- **Match #1 (Ambessa) example, around 10:30 in the previous edit.** Keep one uninterrupted sequence from waiting in the bot bush through the Katarina chase and kill, the team's Baron take and the recall after Baron. Never jump straight from the chase to Baron.
 - Once larger cuts are allowed, trim uneventful travel, shopping and respawn waits between plays. Preserve explanations, jokes and reactions.
 
 ## Speech at both sides of a cut
@@ -37,7 +37,7 @@ These observations come from sampling [the supplied reference](References/bausff
 - Let the sentence and reaction finish. Leave roughly one second of natural sound before cutting. If another sentence starts in that space, choose a different pause rather than leaving a stray syllable. A transition cannot substitute for this breathing room.
 - If the player genuinely abandons a sentence, cut before it begins. Trim inconsequential rambling at the end of a clip the same way. Listen ahead for a delayed completion or punchline. Never sacrifice a fight or meaningful on-screen action to remove speech from the combined track.
 - **When uncertain, retain the passage for review.** Give the creator the source time range including the preceding setup and following response, the corresponding edit time, a short description of the words and gameplay, and the proposed cut. Ask about that passage specifically.
-- **Example from the Ambessa test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
+- **Example from the Match #1 (Ambessa) test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
 
 ## Uncontested farming, towers and objectives
 
@@ -52,7 +52,7 @@ These observations come from sampling [the supplied reference](References/bausff
 
 ## Purchase pop-ups after major cuts
 
-Compare the last retained frame before each big cut with the first frame after it. Review the skipped shop footage. **Only purchases hidden by the cut qualify.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, aligned with its lower-left edge. Keep the slots readable. Sync the supplied shop purchase sound to the icon's appearance.
+Compare the last retained frame before each big cut with the first frame after it. Review the skipped shop footage. **Only purchases hidden by the cut qualify.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, centred over the inventory panel. Follow the reference at 01:48. Use a rounded icon with a thin white border about 84% as wide as the panel. Slide it up from behind the HUD, hold still, then slide down behind the same edge. Keep the slots readable throughout. Sync the supplied shop purchase sound to the icon's appearance.
 
 1. A newly completed **legendary item** always wins over components, even if its combine cost was lower. Examples include Trinity Force and Voltaic Cyclosword.
 2. If no legendary was completed, show the component that cost the most **during this shop visit**. Compare the actual gold paid for each purchase after crediting parts already owned. Check the shop or gold changes in the recording. Ignore full catalogue prices, prior spending, slot moves and undone purchases.

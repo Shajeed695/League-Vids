@@ -3,9 +3,11 @@ import subprocess as sp
 import sys
 from pathlib import Path
 
+from matches import edit_dir
+
 root = Path(__file__).resolve().parents[1]
 src = Path(sys.argv[1]).resolve()
-out = root / "Edits" / "League" / src.stem
+out, digest = edit_dir(src)
 out.mkdir(parents=True, exist_ok=True)
 models = root / "Models"
 mode = sys.argv[2]
@@ -16,7 +18,7 @@ def save(name, data):
 
 
 if mode == "prepare":
-    key = [str(src), src.stat().st_size, src.stat().st_mtime_ns]
+    key = {"match": out.name, "sha256": digest}
     meta = out / "source.json"
     if meta.exists() and json.loads(meta.read_text()) != key:
         sys.exit(

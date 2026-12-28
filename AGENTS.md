@@ -13,10 +13,16 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 - Keep `Raw Footage`, `References`, `Sound effects`, `Edits`, `Models` and `.league-env` out of Git. Preserve originals. The only requested video deliverable is MP4. No Shotcut project. Never publish a video without a separate request.
 - Only use added audio supplied by the creator for editing. Ignore generated assets in historical edit folders. Check for `Sound effects/shop.wav`. If absent, keep eligible icons silent and report the missing cue. Check which assets are actually available each session.
 
+## Match numbers
+
+Use one permanent number per recording. Match #1 is Ambessa. Use `Regression/Match #N/` for clips from one match and `Edits/League/Match #N/Match #N.mp4` for its edit. Use that same number for any other single-match folder. Encode the space and hash as %20%23 in Markdown links.
+
+Keep `matches.sqlite3` in the project root even after deleting footage. This local index is created on first use. Back it up when moving computers. The launcher prints the assigned number. Ordinary OBS filenames get the next number, starting at 2. Identical file contents keep the same number across renames. Changed bytes count as a different recording. An explicit filename such as `Match #2.mp4` requests that number and conflicts are rejected. Register the recording before creating its clip folder. Existing numbered folders reserve their numbers.
+
 ## Workflow for a future edit
 
 1. Identify the requested recording and inspect the tracks, HUD, first wave and end of gameplay. Ambessa has one mixed track. The newer OBS test uses track 1 combined, 2 microphone, 3 game and 4 reserved. Verify this before using the default speech track. Check each new file. The current renderer uses the first audio stream and expects 16:9 at 60 fps.
-2. Prefer the guide's **plan-only** command for the first pass. Even this writes analysis and replaces review files. The drag-and-drop launcher runs through export. Outputs are under `Edits/League/<recording stem>/`. Copy any review files or MP4 worth preserving before rerunning. Keep manual cut lists separate from `suggested.csv`.
+2. Prefer the guide's **plan-only** command for the first pass. Even this writes analysis and replaces review files. The drag-and-drop launcher runs through export. Outputs are under `Edits/League/Match #N/`. Copy any review files or MP4 worth preserving before rerunning. Keep manual cut lists separate from `suggested.csv`.
 3. Review `Review.md`, `plan.json`, `speech.json`, `settings.json` and the source footage. Compare the skipped material with both sides of every join. Check every fight, including engagements with no kill or large health drop. Use the guidelines for opening protection, objectives, purchases and speech. Keep uncertain passages and give the creator both source and edit timestamps with context.
 4. Apply corrections using a separate CSV or an authorised change to the settings. CSV times are source seconds. A CSV bypasses automatic selection, including fight protection, but the renderer still decides transitions and pop-ups. Review those decisions before exporting. Check reset evidence and speech warnings in the report.
 5. Check the rendered file's streams, timing and last frames. Watch and listen all the way through for a final editorial review. Distinguish technical verification, sampled review and a full watch in the delivery message.
@@ -39,7 +45,7 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 ## Regression examples and checks
 
 - Reference file is `References/bausffs reference video.mp4`. See the timestamp table in the guidelines. Its facecam and branded opening are not required.
-- Use [the local Ambessa regression collection](Regression/Ambessa/README.md) for independent checks. Keep Regression outside Git and preserve it during cleanup. The original recording and both Ambessa edit folders are gone. Check SHA256SUMS before relying on the fixtures.
+- Use [the local Match #1 regression collection](Regression/Match%20%231/README.md) for independent checks. Keep Regression outside Git and preserve it during cleanup. The original recording and both Ambessa edit folders are gone. Check SHA256SUMS before relying on the fixtures.
 - The eight excerpts use original source frame offsets in clips.json. Use the cached full-match JSON for planner tests. Do not treat excerpts as complete games. Test fresh extraction and complete renders on a new full recording when needed.
 - Check first wave at 03:40, Fiddlesticks around 05:30, the delayed Zilean explanation at 10:40-10:53 and the uninterrupted bot bush through Katarina, Baron and recall at 22:20-23:38. See the collection README for other join checks.
 - For future code changes, run `.\.league-env\Scripts\python.exe -m unittest discover -s LeagueTools` and check a plan against real footage. Tests include a temporary synthetic export. Run them only when testing is part of the task. Technical tests do not evaluate sentence meaning or taste.

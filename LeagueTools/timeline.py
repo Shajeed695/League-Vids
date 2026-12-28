@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 from hud import ROOT, extract, proxy
 from items import DEFAULT_PATCH, choose, inventories, load_catalog
+from matches import edit_dir
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from render import export, probe
 
@@ -86,7 +87,7 @@ def league_terms(line):
 def report(out, shots, events, speech, sound, protected, zero):
     elapsed = 0
     notes = [
-        "# Gameplay review",
+        f"# {out.name} gameplay review",
         "",
         "Times below are source times unless marked edit.",
         "",
@@ -174,7 +175,7 @@ def main():
     parser.add_argument("--plan-only", action="store_true")
     args = parser.parse_args()
     src = args.source.resolve()
-    out = ROOT / "Edits" / "League" / src.stem
+    out, _ = edit_dir(src, ROOT)
     info = next(s for s in probe(src) if s["codec_type"] == "video")
     if Fraction(info["r_frame_rate"]) != 60 or info["width"] * 9 != info["height"] * 16:
         raise ValueError("This HUD profile needs a 16:9 60 fps recording.")

@@ -6,6 +6,23 @@ import tempfile
 from pathlib import Path
 
 import cv2
+import numpy as np
+
+
+def purchase_icon(image, size):
+    """Rounded white rim with antialiased inner and outer edges."""
+    y, x = np.ogrid[:size, :size]
+    radius = size * 0.16
+    edge = size / 2 - radius
+    dx = np.maximum(abs(x + 0.5 - size / 2) - edge, 0)
+    dy = np.maximum(abs(y + 0.5 - size / 2) - edge, 0)
+    distance = radius + 0.5 - np.hypot(dx, dy)
+    alpha = np.clip(distance, 0, 1)
+    fill = np.clip(distance - max(1, size * 0.028), 0, 1)
+    art = cv2.resize(image[:, :, :3], (size, size), interpolation=cv2.INTER_CUBIC)
+    rgb = 255 - (255 - art) * fill[:, :, None]
+    return np.dstack((rgb, alpha * 255)).round().astype(np.uint8)
+
 
 
 def ff(*args, cwd=None):
@@ -97,20 +114,31 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
             if shot["item"]:
                 item = catalog[shot["item"]["id"]]
                 icon = tmp / f"{index}.png"
-                cv2.imwrite(str(icon), item["icon"])
+                size = 2 * round(height * 63 / 1080)
+                hud = 2 * round(height * 485 / 1080)
+                center = 2 * round(width * 574 / 1920)
+                gap = 2 * round(height * 3 / 1080)
+                cv2.imwrite(str(icon), purchase_icon(item["icon"], size))
                 args.extend(["-i", icon])
-                sz = 2 * round(height * 0.033)
+                # Slide only within the gameplay area. The HUD occludes the
+                # icon at both ends, regardless of the background transition.
+                progress = "clip(min((t-0.12)/0.22,(1.62-t)/0.22),0,1)"
+                rise = f"(h+{gap})*(1-pow(1-{progress},3))"
                 filters[0] += "[base]"
                 filters.extend(
                     [
-                        f"[1:v]scale={sz}:{sz},pad=iw+4:ih+4:2:2:color=0xcda868[icon]",
-                        "[base][icon]overlay=x=W*0.563:y='H*0.892-h+16*exp(-12*max(0,t-0.12))*cos(32*(t-0.12))':enable='between(t,0.12,1.32)'",
+                        "[base]split[upper][lower]",
+                        f"[upper]crop=iw:{hud}:0:0[play]",
+                        f"[lower]crop=iw:ih-{hud}:0:{hud}[hud]",
+                        f"[play][1:v]overlay=x={center}-w/2:y='H-{rise}':"
+                        "enable='between(t,0.12,1.62)'[popup]",
+                        "[popup][hud]vstack=inputs=2",
                     ]
                 )
                 if sound:
                     args.extend(["-i", sound])
                     audio += (
-                        "[bed];[2:a]aresample=48000,atrim=end=1.2,adelay=120:all=1,volume=0.45[shop];"
+                        "[bed];[2:a]aresample=48000,atrim=end=1.2,adelay=120:all=1,volume=0.64[shop];"
                         "[bed][shop]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:latency=1"
                     )
             filters[-1] += "[video]"
@@ -164,4 +192,4 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
             or max(abs(float(s["duration"]) - frames / 60) for s in (v, a)) > 0.035
         ):
             raise RuntimeError("Export length mismatch")
-        final.replace(out / "Match.mp4")
+        final.replace(out / f"{out.name}.mp4")

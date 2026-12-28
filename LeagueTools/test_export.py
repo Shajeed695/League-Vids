@@ -17,7 +17,8 @@ from timeline import assemble
 class ExportTest(unittest.TestCase):
     def test_mp4_and_transition_boundary(self):
         with tempfile.TemporaryDirectory() as directory:
-            out = Path(directory)
+            out = Path(directory) / "Match #2"
+            out.mkdir()
             src = out / "fixture.mp4"
             ff(
                 "-f",
@@ -64,7 +65,7 @@ class ExportTest(unittest.TestCase):
                 silence,
                 "libx264",
             )
-            v, a = probe(out / "Match.mp4")[:2]
+            v, a = probe(out / "Match #2.mp4")[:2]
             self.assertEqual(
                 (v["codec_name"], v["nb_frames"], a["codec_name"]),
                 ("h264", "180", "aac"),
