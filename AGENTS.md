@@ -4,7 +4,7 @@
 
 Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creative decisions and [League Tools Guide.md](League%20Tools%20Guide.md) for the current commands. The guidelines describe the desired edit. The scripts automate part of that guidance. Follow the creator's latest instructions when the two differ.
 
-**Current scope** � The automation update has been tested with temporary exports and a plan on cached Ambessa analysis. The Ambessa match is finished. Leave its files intact. No new full video has been commissioned.
+**Current scope** — The automation update has been tested with temporary exports and a plan on cached Ambessa analysis. The Ambessa match is finished. Preserve its local regression collection. No new full video has been commissioned.
 
 ## Working environment
 
@@ -29,9 +29,17 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 - Objective announcements protect nearby action. Review the omitted ranges for farming, last hits, threats and fights the HUD missed. Retain uncertain sequences.
 - Check inventory changes separately. Verify actual spend, cooldowns, visible purchases, undos and game patch.
 
+## Independent testing
+
+- Before testing code or scripts, define pass criteria from the creator's intended outcome. Specify inputs, observable results, relevant tolerances and a counterexample. For example, a long travel skip must stay plain while an eligible death-screen skip gets a transition. Check the rendered effect when testing the renderer.
+- Delegate each test round, including retests after fixes, to a fresh agent with no inherited conversation. Prefer an older, lighter coding model such as `gpt-6.1-sol` when available. Provide requirements, criteria, files, commands and constraints. Invite additional edge cases. Keep test outputs temporary and preserve existing edits.
+- The tester runs checks independently and reports pass, fail or unverified for each criterion with evidence and reproduction steps. Report defects without changing the implementation or weakening criteria. A successful command alone cannot establish editorial correctness.
+- The implementing agent reviews findings, fixes failures and requests fresh verification. Disclose unavailable independent testing, blocked checks and any remaining audiovisual review. Never count an unverified criterion as passed.
+
 ## Regression examples and checks
 
 - Reference file is `References/bausffs reference video.mp4`. See the timestamp table in the guidelines. Its facecam and branded opening are not required.
-- Existing test output is `Edits/League/ambessa adc game 1/Match.mp4` (15:01). The older refined edit is a different file. Test export 05:07 and raw 10:40–10:53 show the delayed Zilean explanation. Test export 06:12 and 07:43 cut into unfinished speech. Use these as listening checks.
-- Raw Ambessa starts the first wave around 03:40 (game clock 01:00). Preserve the level-three Fiddlesticks gank around raw 05:30 and the bot bush, Katarina kill, Baron and recall around raw 22:20–23:38. No KDA-only test proves that the entire setup survived.
+- Use [the local Ambessa regression collection](Regression/Ambessa/README.md) for independent checks. Keep Regression outside Git and preserve it during cleanup. The original recording and both Ambessa edit folders are gone. Check SHA256SUMS before relying on the fixtures.
+- The eight excerpts use original source frame offsets in clips.json. Use the cached full-match JSON for planner tests. Do not treat excerpts as complete games. Test fresh extraction and complete renders on a new full recording when needed.
+- Check first wave at 03:40, Fiddlesticks around 05:30, the delayed Zilean explanation at 10:40-10:53 and the uninterrupted bot bush through Katarina, Baron and recall at 22:20-23:38. See the collection README for other join checks.
 - For future code changes, run `.\.league-env\Scripts\python.exe -m unittest discover -s LeagueTools` and check a plan against real footage. Tests include a temporary synthetic export. Run them only when testing is part of the task. Technical tests do not evaluate sentence meaning or taste.
