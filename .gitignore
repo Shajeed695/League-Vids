@@ -1,0 +1,29 @@
+# Local media and edit projects (including the old capture folder)
+/References/
+/Sound effects/
+/Edits/
+/Raw Footage/
+/OBS Recordings/
+
+# Local runtime and downloaded models
+/.league-env/
+/Models/
+__pycache__/
+*.py[cod]
+.env
+
+# Loose recordings, audio and render files
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.pcm
+*.mlt
+*.dat
