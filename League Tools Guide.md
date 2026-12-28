@@ -29,9 +29,10 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 | game_zero | Recording time when the game clock reads 00:00. Usually estimated from multiple clock readings. |
 | start, end | Explicit boundaries. Default start is the first wave at 01:00 in game or seven seconds before detected early action. The ending estimate allows 5.5 seconds after the last readable KDA. Verify it. |
 | reaction_end | End of the reaction to the first completed recall or death. By default the opening stays continuous through at least two minutes of lane and nine seconds after that event, extended through the current speech phrase. Without a detected reset it stays continuous. |
-| target | Approximate seconds, initially 900. Protected play takes priority. |
+| target | New plans default to 1200 seconds for review. Existing targets (including 900) remain in effect. Protected play takes priority. Aim for roughly 15 minutes after review. |
 | keep, skip | Lists of ranges such as [[310,360],[1330,1420]]. Use skip only for an explicit removal. It overrides protection. |
 | patch | Data Dragon version. Default 16.24.1. Select the patch matching the recording for accurate recipes. |
+| speech_track | Optional one-based transcription track. With three or four audio tracks the default is 2 for the OBS mic, otherwise 1. For another layout set this before preparation. Archive cached analysis before changing it. Export always uses track 1. |
 | encoder | auto tests AMD H.264 and falls back to CPU x264 if unavailable. Set libx264 to force CPU. |
 
 ## Gameplay and audio
@@ -39,7 +40,10 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 The default profile targets the tested 16:9, 60 fps League HUD with the minimap at bottom right, clock and KDA at top right, and inventory near bottom center. It rescales analysis to 1080p coordinates. Keep the combined audio first in OBS. Other HUD sizes, languages, champions with unusual resource displays, custom overlays and mid-match recordings can change detection. Check the plan when changing settings.
 
 - A twice-per-second HUD scan tracks health, score changes, channel progress and inventory. OCR reads announcements. Clock anchors convert source times to game time. Speech is grouped at pauses. Closely spaced engagements are merged. Picks leading into objectives can extend through the following recall.
-- Gaps of up to three seconds use plain cuts. Longer jumps get a brief shake. After a large cut, the editor compares recent inventory readings and the exact boundary frames. It suppresses visible purchases, slot moves and recently obscured cooldown icons.
+- Automatic boundaries expand to include 0.3 seconds before speech and a second after. Unpunctuated phrases separated by up to 3.5 seconds stay together. Exact opening and ending limits, explicit skips and manual rows take priority. Check Review.md for both sides of each join and nearby words, including skipped speech. Listen before removing trailing remarks.
+- Detected tower and objective announcements get surrounding footage. They may be across the map. Verify wave starts and last hits manually.
+- Only skips longer than three seconds with reset evidence can receive a half-second pullback or focus transition. A death must have a detected respawn and at least one second of skipped death time. A detected recall must finish during the gap or within 12 seconds before it, with at least one second remaining before the new shot. Verify these estimates. Incoming clips shorter than one second stay plain.
+- Purchase checks run independently of transitions. After a large cut, the editor compares recent inventory readings and the exact boundary frames. It suppresses visible purchases, slot moves and recently obscured cooldown icons.
 - The editor estimates gold spent from recipes and owned components. Finished non-boot items with no further upgrade and a cost of at least 2,000 are treated as legendaries. This is an approximation. Undo, sales, free upgrades or patch differences can require review.
 - Only **Sound effects/shop.wav** is used as added audio. Supply the shop sound under that filename. With no file the pop-up stays silent and the report flags it. No music or other sound effects are added.
 

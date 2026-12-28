@@ -1,6 +1,6 @@
 ﻿# League of Legends editing guide
 
-**Goal** — Turn one roughly 30-minute OBS recording into a YouTube episode around 15 minutes long. Keep the match chronological and let the player's voice carry the humor. A viewer should understand what you tried, how it went and why you made the next decision.
+**Goal** — Turn one roughly 30-minute OBS recording into a chronological YouTube episode around 15 minutes long. Allow up to **about 20 minutes for the rough cut** so the editor can judge more material in context. Treat this as a soft ceiling. Never pad a short game or remove a complete play, reaction or explanation just to meet a time limit. Let the player's voice carry the humor.
 
 ## What the reference does
 
@@ -10,7 +10,10 @@ These observations come from sampling [the supplied reference](References/bausff
 | --- | --- | --- |
 | 00:01–00:52 | A Nexus fight leads into a defeat screen, client commentary, full-screen facecam reactions and a brief branded sting. The main match follows. | Use this structure only if a separate intro is requested. The default opening is the first wave or earlier action. |
 | 01:05–02:10 | The lane is easy to read. The viewer sees the wave, tower pressure, health bars and pings. | Establish the matchup and show the positioning that creates a trade. Keep the full HUD visible. |
+| 02:52.5 and 06:09.5 | A wider view opens out from the reaction, with blurred edges giving way to sharp gameplay. | For a reset, try a gentle pull-back with a soft blur that settles into the new scene. |
+| 06:57.3 and 08:20.7 | The scoreboard comes into focus from a blur radiating out from the centre. | Vary the destination and the direction of movement. Avoid a repeated side-to-side jolt. These are examples of the look, not mandatory cut points. |
 | 06:30–07:10 | Roughly 40 seconds of screen time takes the game clock from 12:50 to 14:44, passing 13:38 at 06:50. | Let an exchange play out, then jump ahead decisively. Avoid cutting every few seconds to meet a fixed pace. |
+| 09:35–09:46 | The camera follows a wave clear into pressure on the tower. | Keep enough of each step for viewers to see how the wave enables the push. |
 | 11:38–11:42 | The player is dead, but the camera follows the fight near the base. | Keep spectating when the result still hangs in the balance. Grayscale alone is a poor reason to cut. |
 | 12:15–12:40 | The Nexus falls, the player reacts over the client and results, then an end card appears for roughly ten seconds. | Deliver the outcome and last reaction. Use an end card only if channel artwork is available. |
 
@@ -26,8 +29,26 @@ These observations come from sampling [the supplied reference](References/bausff
 - **Keep every fight the player participates in**, including routine kills, mistakes and unsuccessful chases. Start a few seconds before commitment, earlier if a bush setup, flank or prediction matters. Keep the engage, chase, kill or escape, consequences and reaction together at normal speed.
 - **Follow connected plays continuously.** If a pick leads directly into an objective, stay through the objective and reset. A death, a camera move or a quiet stretch during a chase is not a cut point by itself.
 - **Ambessa example, around 10:30 in the previous edit.** Keep one uninterrupted sequence from waiting in the bot bush through the Katarina chase and kill, the team's Baron take and the recall after Baron. Never jump straight from the chase to Baron.
-- Once larger cuts are allowed, trim uneventful travel, repeated farming, shopping and respawn waits between plays. Preserve explanations, jokes and reactions. Let the episode run longer than 15 minutes when a complete play needs the time.
-- **Small trims** use straight cuts without effects. **Every major time jump** gets a brief visual transition, such as a quick shake, including jumps out of death screens or recalls. Settle the picture before the next important input. A missing sound never prevents a visual transition.
+- Once larger cuts are allowed, trim uneventful travel, shopping and respawn waits between plays. Preserve explanations, jokes and reactions.
+
+## Speech at both sides of a cut
+
+- Listen to both sides in context. Come in a fraction of a second before the first word of a thought. If the player is already speaking, back up to the start or wait for the next complete thought. Keep the setup of a joke, prediction or callback.
+- Let the sentence and reaction finish. Leave roughly one second of natural sound before cutting. If another sentence starts in that space, choose a different pause rather than leaving a stray syllable. A transition cannot substitute for this breathing room.
+- If the player genuinely abandons a sentence, cut before it begins. Trim inconsequential rambling at the end of a clip the same way. Listen ahead for a delayed completion or punchline. Never sacrifice a fight or meaningful on-screen action to remove speech from the combined track.
+- **When uncertain, retain the passage for review.** Give the creator the source time range including the preceding setup and following response, the corresponding edit time, a short description of the words and gameplay, and the proposed cut. Ask about that passage specifically.
+- **Example from the Ambessa test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
+
+## Uncontested farming, towers and objectives
+
+- Keep the start and outcome. For a lane push, show the first attack on the wave, the last minion kills and the move onto the tower. Keep a fast clear of a couple of seconds intact. In a longer clear, cut the repetitive middle with a straight cut.
+- Show the first tower hits. If the player keeps hitting it unopposed, jump to the destruction or the player's final hit and departure if the tower survives. Use the same rhythm for camps and neutral objectives. Let the last hit and result register.
+- These trims apply only to isolated, uncontested activity after early-lane protection ends. Keep the sequence continuous if an enemy intervenes, pressure changes a decision, commentary needs the time or a fight leads directly into the objective. When uncertain, keep more in the rough cut.
+
+## Transitions
+
+- **Only use a transition for a cut that skips a completed recall/reset or time on a death screen.** Verify the outgoing play and the return to gameplay. A long gap alone never qualifies. Use straight cuts for farming, tower hits, travel and ordinary trims. Never transition simply because a death or recall occurred on screen.
+- Make eligible transitions longer, slower and less dramatic than the test export's 0.2-second shake. Vary the motion using the supplied reference. Keep movement restrained, allow it to settle before the next input and avoid repeated shakes. Use a clean cut if the reset is uncertain. Purchase pop-ups have their own eligibility check.
 
 ## Purchase pop-ups after major cuts
 
@@ -60,11 +81,12 @@ These example costs illustrate the rule. Use the prices in the recorded match.
 
 - [ ] Verify the first wave or earlier action, the first recall or death, and the complete reaction against the raw recording.
 - [ ] Compare all player fights with the source. Check every chase, kill, escape and linked objective for missing footage.
-- [ ] Check both sides of every large cut for the transition, purchases, item priority and supplied sound. Keep small cuts clean.
+- [ ] Check every join for a complete thought, a clean lead-in and a natural pause afterward. List uncertain passages with contextual timestamps.
+- [ ] Check that uncontested pushes show both the setup and result. Verify that every visual transition belongs to a recall or death-screen skip. Check purchases, item priority and supplied sound separately.
 - [ ] Confirm the creator supplied each added audio asset. Report any missing sounds.
 - [ ] The pick, turning point and match result are understandable on a first watch.
 - [ ] No clipped words, doubled reactions, abrupt volume changes or unexplained jumps in the middle of a play.
 - [ ] No stray desktop frames, OBS windows, notifications or private client messages. Inspect both ends frame by frame.
 - [ ] Export a new 1920 × 1080, 60 fps H.264 MP4 with 48 kHz stereo AAC. Preserve the original. The 720p reference sets the style, not the output size.
-- [ ] Play the exported opening, loudest fight and ending. Check sync, HUD readability and the last frame.
+- [ ] Watch and listen to the finished export end to end before calling it fully reviewed. Check sync, HUD readability and the last frame. State explicitly if only selected passages were reviewed.
 

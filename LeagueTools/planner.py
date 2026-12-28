@@ -115,6 +115,66 @@ def merge(spans, gap=0):
     return result
 
 
+ROUGH_TARGET = 1200
+
+
+def speech_windows(speech):
+    """Protect the pause too when a thought appears to continue."""
+    spans = []
+    previous = ""
+    for a, b, words in sorted(speech):
+        stop = b + 1
+        if spans and a - (spans[-1][1] - 1) <= (
+            1.3 if previous.endswith((".", "!", "?")) else 3.5
+        ):
+            spans[-1][1] = max(stop, spans[-1][1])
+        else:
+            spans.append([a - 0.3, stop])
+        previous = words.rstrip()
+    return spans
+
+
+def pad_cuts(cuts, windows, start, end):
+    # Only expand retained ranges. Never pull in an unrelated speech block.
+    padded = []
+    for a, b in cuts:
+        if b <= start or a >= end or b <= a:
+            continue
+        for x, y in windows:
+            if x < a < y:
+                a = x
+            if x < b < y:
+                b = y
+        padded.append([max(start, a), min(end, b)])
+    return merge(padded, 3)
+
+
+def reset_skip(left, right, events):
+    """Require evidence at the outgoing boundary or inside the gap."""
+    if right - left <= 3:
+        return None
+    death = None
+    for t, kind, _ in events:
+        if kind == "death":
+            death = t
+        elif kind == "respawn":
+            if (
+                death is not None
+                and death <= left
+                and t - death <= 80
+                and min(t, right) - left >= 1
+            ):
+                return "death"
+            death = None
+        elif kind == "recall" and left - 12 <= t <= right - 1:
+            if not any(
+                t < u <= left and k in ("damage", "death", "kill", "assist")
+                for u, k, _ in events
+            ):
+                return "recall"
+    return None
+
+
 def plan(cfg, events, speech, signals, zero, end):
     fights = {"kill", "death", "assist", "damage"}
     resets_at = [t for t, k, _ in events if k in ("death", "recall") and t >= zero]
@@ -148,19 +208,23 @@ def plan(cfg, events, speech, signals, zero, end):
         if k in fights:
             lead, tail = (7, 5) if k == "damage" else (14, 8)
             active.append([t - lead, t + tail])
+        elif k in ("turret", "tower", "inhib"):
+            active.append([t - 7, t + 4])
         elif k in ("baron", "dragon", "drake", "herald", "atakhan", "voidgrub"):
             # Follow a pick into the pit and stay until the resulting recall.
             kills = [
                 u for u, j, _ in events if j in ("kill", "assist") and 0 < t - u < 48
             ]
             if not kills and k != "baron":
+                active.append([t - 7, t + 4])
                 continue
             a = min(kills) - 38 if kills else t - 16
             b = next((u + 2 for u in resets_at if t < u < t + 32), t + 6)
             active.append([a, b])
     for a, b in merge(active, 8):
         protect.append([begin(a), finish(b)])
-    required = merge([[max(start, a), min(end, b)] for a, b in protect], 4)
+    windows = speech_windows(speech)
+    required = merge(pad_cuts(merge(protect), windows, start, end), 4)
     chosen = required.copy()
     # Use spare time for commentary and movement in quieter stretches.
     scores = np.asarray(signals)
@@ -189,9 +253,10 @@ def plan(cfg, events, speech, signals, zero, end):
             extras.append((score, a, stop))
             a = stop
     for _, a, b in sorted(extras, reverse=True):
-        if sum(y - x for x, y in chosen) + (b - a) / 2 < cfg["target"]:
-            chosen.append([a, b])
-    cuts = merge(chosen, 3)
+        candidate = merge(chosen + pad_cuts([(a, b)], windows, start, end), 3)
+        if sum(y - x for x, y in candidate) <= cfg.get("target", ROUGH_TARGET):
+            chosen = candidate
+    cuts = pad_cuts(chosen, windows, start, end)
     for a, b in cfg.get("skip", []):
         if not 0 <= a < b:
             raise ValueError("Invalid explicit skip")

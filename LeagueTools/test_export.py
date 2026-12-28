@@ -38,6 +38,18 @@ class ExportTest(unittest.TestCase):
             )
             shots = assemble(src, [(0, 1), (3, 4), (8, 9)], {}, [[]] * 20, 10)
             self.assertEqual([s["major"] for s in shots], [False, False, True])
+            self.assertFalse(any(s["transition"] for s in shots))
+            shots = assemble(
+                src,
+                [(0, 1), (4.5, 5.5), (9, 10)],
+                {},
+                [[]] * 20,
+                10,
+                [(1, "recall", ""), (5, "death", ""), (8, "respawn", "")],
+            )
+            self.assertEqual(
+                [s["transition"] for s in shots], [None, "pullback", "focus"]
+            )
             # Silent input exercises the optional audio path without adding any sound.
             silence = out / "silence.wav"
             with wave.open(str(silence), "wb") as w:

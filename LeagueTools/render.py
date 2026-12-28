@@ -71,11 +71,23 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
             filters = [
                 "[0:v:0]fps=60,trim=end_frame=" + str(count) + ",setpts=PTS-STARTPTS"
             ]
-            if shot["major"]:
-                # Mirror the edges during a rapidly decaying horizontal shake.
+            move = shot.get("transition")
+            if move:
+                # Ease to the unmodified picture in half a second. Only filter
+                # the first 30 frames and preserve the source time base at 60 fps.
                 filters[0] += (
-                    ",pad=iw+32:ih+16:16:8,fillborders=16:16:8:8:mode=mirror,"
-                    "crop=iw-32:ih-16:'16+14*sin(75*t)*max(0,1-t/0.2)':'8+6*cos(65*t)*max(0,1-t/0.2)'"
+                    ",split[intro][rest];[intro]trim=end_frame=30,"
+                    "split[clear][soft];[soft]gblur=sigma=4[blur];"
+                    "[clear][blur]blend=all_expr='A+(B-A)*pow(max(0,1-T*2),2)'"
+                )
+                if move == "pullback":
+                    filters[0] += (
+                        ",zoompan=z='1+0.035*pow(1-on/29,2)':x='iw/2-iw/zoom/2':"
+                        f"y='ih/2-ih/zoom/2':d=1:s={width}x{height}:fps=60"
+                    )
+                filters[0] += (
+                    "[head];[rest]trim=start_frame=30,setpts=PTS-STARTPTS[tail];"
+                    "[head][tail]concat=n=2:v=1:a=0,settb=1/60,setpts=N"
                 )
             fade = min(0.01, duration / 3)
             audio = (

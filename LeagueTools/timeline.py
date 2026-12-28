@@ -5,13 +5,14 @@ import csv
 import json
 import re
 from fractions import Fraction
+from itertools import cycle
 from pathlib import Path
 
 import cv2
 import numpy as np
 from hud import ROOT, extract, proxy
 from items import DEFAULT_PATCH, choose, inventories, load_catalog
-from planner import detect, game_zero, plan
+from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from render import export, probe
 
 
@@ -31,10 +32,11 @@ def exact_slots(cap, frame):
     return cv2.resize(img, (1920, 1080))[983:1048, 1081:1182]
 
 
-def assemble(src, cuts, catalog, rows, duration):
+def assemble(src, cuts, catalog, rows, duration, events=()):
     cap = cv2.VideoCapture(str(src))
     shots = []
     prev = None
+    moves = cycle(("pullback", "focus"))
     try:
         for a, b in cuts:
             first, last = round(a * 60), round(b * 60)
@@ -47,7 +49,17 @@ def assemble(src, cuts, catalog, rows, duration):
                     [exact_slots(cap, prev - 1), exact_slots(cap, first)], catalog
                 )
                 item = choose(rows, prev / 60, first / 60, catalog, edges)
-            shots.append(dict(frames=[first, last], major=major, item=item))
+            reset = reset_skip(prev / 60, first / 60, events) if major else None
+            move = next(moves) if reset and last - first >= 60 else None
+            shots.append(
+                dict(
+                    frames=[first, last],
+                    major=major,
+                    item=item,
+                    reset=reset,
+                    transition=move,
+                )
+            )
             prev = last
     finally:
         cap.release()
@@ -80,6 +92,8 @@ def report(out, shots, events, speech, sound, protected, zero):
         "",
     ]
     missing = False
+    windows = speech_windows(speech)
+    previous = None
     with (out / "suggested.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["start", "end", "edit", "major", "item"])
@@ -95,8 +109,27 @@ def report(out, shots, events, speech, sound, protected, zero):
                 notes.append(
                     f"Estimated game clock {stamp(a - zero)} to {stamp(b - zero)}"
                 )
-            if shot["major"]:
-                notes.append("Major skip • visual shake")
+            if previous is not None:
+                move = shot.get("transition")
+                notes.append(
+                    f"{shot['reset']} skip • {move}" if move else "Straight cut"
+                )
+                notes.append(
+                    f"Check skipped footage {stamp(previous)} to {stamp(a)} for wave starts, last hits and fights."
+                )
+            for edge, t in (("in", a), ("out", b)):
+                context = [s for x, y, s in speech if x < t + 5 and y > t - 5]
+                if context:
+                    risk = any(x + 0.009 < t < y - 0.009 for x, y in windows)
+                    label = (
+                        "Speech boundary at risk" if risk else "Listen for continuation"
+                    )
+                    when = elapsed if edge == "in" else elapsed + b - a
+                    notes.append(
+                        f"- {label} ({edge}) at edit {stamp(when)}, source {stamp(max(0, t - 5))} to {stamp(t + 5)} • "
+                        + league_terms(" ".join(context))
+                    )
+            previous = b
             if item:
                 notes.append(
                     f"Purchase pop-up • {name} • estimated {item['paid']} gold"
@@ -153,7 +186,7 @@ def main():
             start=None,
             end=None,
             reaction_end=None,
-            target=900,
+            target=ROUGH_TARGET,
             keep=[],
             skip=[],
             patch=DEFAULT_PATCH,
@@ -186,15 +219,15 @@ def main():
         cuts, protected = plan(
             cfg, events, speech, read(out / "signals.json"), zero, end
         )
-    catalog = load_catalog(cfg["patch"])
+    catalog = load_catalog(cfg.get("patch", DEFAULT_PATCH))
     rows = inventories(np.load(out / "slots.npy"), catalog)
-    shots = assemble(src, cuts, catalog, rows, duration)
+    shots = assemble(src, cuts, catalog, rows, duration, events)
     sound = ROOT / "Sound effects" / "shop.wav"
     if not sound.is_file():
         sound = None
     report(out, shots, events, speech, sound, protected, zero)
     if not args.plan_only:
-        export(src, out, shots, catalog, sound, cfg["encoder"])
+        export(src, out, shots, catalog, sound, cfg.get("encoder", "auto"))
 
 
 if __name__ == "__main__":

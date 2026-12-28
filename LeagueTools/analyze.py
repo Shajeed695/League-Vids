@@ -23,6 +23,30 @@ if mode == "prepare":
             "Source changed. Rename the recording or archive the existing edit directory first."
         )
     save("source.json", key)
+    from render import probe
+
+    tracks = sum(s["codec_type"] == "audio" for s in probe(src))
+    settings = out / "settings.json"
+    cfg = (
+        json.loads(settings.read_text(encoding="utf-8-sig"))
+        if settings.exists()
+        else {}
+    )
+    track = cfg.get("speech_track", 2 if tracks in (3, 4) else 1)
+    if type(track) is not int or not 1 <= track <= tracks:
+        sys.exit(
+            "Check speech_track in settings.json against the recording's audio tracks"
+        )
+    print(f"Transcribing audio track {track} of {tracks}. Export uses track 1.")
+    cache = out / "speech_track.json"
+    if (out / "ready").exists() and (
+        json.loads(cache.read_text())
+        if cache.exists()
+        else (1 if tracks == 1 else None)
+    ) != track:
+        sys.exit(
+            "Audio selection changed. Archive the edit directory before rebuilding analysis."
+        )
     if not (out / "ready").exists():
         sp.run(
             [
@@ -40,6 +64,8 @@ if mode == "prepare":
                 "-q:v",
                 "4",
                 str(out / "scan.avi"),
+                "-map",
+                f"0:a:{track - 1}",
                 "-vn",
                 "-ac",
                 "1",
@@ -49,6 +75,7 @@ if mode == "prepare":
             ],
             check=True,
         )
+        save("speech_track.json", track)
         (out / "ready").touch()
 elif mode == "speech":
     from faster_whisper import WhisperModel
