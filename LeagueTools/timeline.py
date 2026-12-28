@@ -13,6 +13,7 @@ import numpy as np
 from hud import ROOT, extract, proxy
 from items import DEFAULT_PATCH, choose, inventories, load_catalog
 from matches import edit_dir
+from pipeline import code, decisions, stage, version, write
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from render import export, probe
 
@@ -168,14 +169,38 @@ def report(out, shots, events, speech, sound, protected, zero):
     print(len(shots), "clips •", round(elapsed, 2), "seconds •", out)
 
 
+def join_preview(shots, indices):
+    result = []
+    for i in indices:
+        if not 1 <= i < len(shots):
+            raise ValueError(f"No join {i}")
+        prior, current = shots[i - 1 : i + 1]
+        a, b = prior["frames"]
+        x, y = current["frames"]
+        result.extend(
+            [
+                dict(frames=[max(a, b - 180), b], item=None),
+                dict(current, frames=[x, min(y, x + 180)]),
+            ]
+        )
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("csv", nargs="?", type=Path)
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--mode", choices=["draft", "review", "final"], default="final")
+    parser.add_argument("--release-cache", action="store_true")
+    parser.add_argument(
+        "--joins", nargs="+", type=int, help="Preview selected one-based join numbers"
+    )
     args = parser.parse_args()
+    if args.joins and (args.mode == "final" or args.plan_only):
+        parser.error("--joins needs --mode draft or --mode review and an export")
     src = args.source.resolve()
-    out, _ = edit_dir(src, ROOT)
+    out, digest = edit_dir(src, ROOT)
     info = next(s for s in probe(src) if s["codec_type"] == "video")
     if Fraction(info["r_frame_rate"]) != 60 or info["width"] * 9 != info["height"] * 16:
         raise ValueError("This HUD profile needs a 16:9 60 fps recording.")
@@ -195,16 +220,19 @@ def main():
         )
         settings.write_text(json.dumps(config, indent=2))
     cfg = read(settings)
-    if not (out / "counters.json").exists():
-        zero = cfg.get("game_zero")
-        if zero is None:
-            zero = game_zero(read(out / "clock.json"))
-        extract(proxy(src, out), out, zero)
-    samples = read(out / "samples.json")
-    speech = read(out / "speech.json")
+    cfg, choices = decisions(out, cfg, duration)
     zero = cfg.get("game_zero")
     if zero is None:
         zero = game_zero(read(out / "clock.json"))
+    stage(
+        out,
+        "hud",
+        [zero, version(out / "hud.mkv"), code("hud"), version(ROOT / "Models/ocr")],
+        ["samples.json", "slots.npy", "counters.json"],
+        lambda: extract(proxy(src, out), out, zero),
+    )
+    samples = read(out / "samples.json")
+    speech = read(out / "speech.json")
     if abs(len(samples) / 2 - duration) > 1:
         raise ValueError("Incomplete HUD scan")
     events = detect(samples, read(out / "counters.json"), zero)
@@ -221,14 +249,56 @@ def main():
             cfg, events, speech, read(out / "signals.json"), zero, end
         )
     catalog = load_catalog(cfg.get("patch", DEFAULT_PATCH))
-    rows = inventories(np.load(out / "slots.npy"), catalog)
+    patch = cfg.get("patch", DEFAULT_PATCH)
+    stage(
+        out,
+        "inventory",
+        [
+            version(out / "slots.npy"),
+            code("items"),
+            patch,
+            version(ROOT / "Models/items" / patch),
+        ],
+        ["inventory.json"],
+        lambda: write(
+            out / "inventory.json", inventories(np.load(out / "slots.npy"), catalog)
+        ),
+    )
+    rows = read(out / "inventory.json")
     shots = assemble(src, cuts, catalog, rows, duration, events)
+    for shot in shots:
+        if any(
+            r["action"] == "no_item" and r["start"] <= shot["frames"][0] / 60 < r["end"]
+            for r in choices
+        ):
+            shot["item"] = None
     sound = ROOT / "Sound effects" / "shop.wav"
     if not sound.is_file():
         sound = None
     report(out, shots, events, speech, sound, protected, zero)
+    from review import package
+
+    package(
+        src, out, shots, events, speech, samples, rows, choices, sound, bool(args.csv)
+    )
     if not args.plan_only:
-        export(src, out, shots, catalog, sound, cfg.get("encoder", "auto"))
+        if args.joins:
+            shots = join_preview(shots, args.joins)
+            out = out / f"{out.name} - Join previews"
+            out.mkdir(exist_ok=True)
+        export(
+            src,
+            out,
+            shots,
+            catalog,
+            sound,
+            cfg.get("encoder", "auto"),
+            mode=args.mode,
+            mix_config=cfg.get("mix"),
+            shop_db=cfg.get("shop_db", 0),
+            digest=digest,
+            release=args.release_cache,
+        )
 
 
 if __name__ == "__main__":

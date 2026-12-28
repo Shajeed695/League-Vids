@@ -1,12 +1,17 @@
 """Frame-aligned MP4 export. Encode audio once across the assembled timeline."""
 
+import hashlib
 import json
 import subprocess as sp
 import tempfile
+import time
+import wave
 from pathlib import Path
 
 import cv2
 import numpy as np
+from mix import gain, mix_filters
+from pipeline import code, record, signature, version
 
 
 def purchase_icon(image, size):
@@ -22,7 +27,6 @@ def purchase_icon(image, size):
     art = cv2.resize(image[:, :, :3], (size, size), interpolation=cv2.INTER_CUBIC)
     rgb = 255 - (255 - art) * fill[:, :, None]
     return np.dstack((rgb, alpha * 255)).round().astype(np.uint8)
-
 
 
 def ff(*args, cwd=None):
@@ -41,10 +45,42 @@ def probe(path):
     )["streams"]
 
 
-def export(src, out, shots, catalog, sound, encoder="auto"):
+def export(
+    src,
+    out,
+    shots,
+    catalog,
+    sound,
+    encoder="auto",
+    *,
+    mode="final",
+    digest=None,
+    release=False,
+    mix_config=None,
+    shop_db=0,
+):
+    start = time.perf_counter()
+    if not digest:
+        with src.open("rb") as f:
+            digest = hashlib.file_digest(f, "sha256").hexdigest()
+    cache = out / "render-cache" / mode
+    cache.mkdir(parents=True, exist_ok=True)
+    renderer = code("render")
+    audio_version = code("mix")
+    used = set()
+    hits = {"video": 0, "audio": 0}
+    fps = 30 if mode == "draft" else 60
     streams = probe(src)
     v = next(x for x in streams if x["codec_type"] == "video")
-    width, height = v["width"], v["height"]
+    width, height = {
+        "draft": (960, 540),
+        "review": (1280, 720),
+        "final": (v["width"], v["height"]),
+    }[mode]
+    if mix_config:
+        for a, b, source in mix_config.get("bridges", []):
+            if source + b - a > float(v["duration"]) + 0.001:
+                raise ValueError("Mic bridge extends beyond source")
     if encoder == "auto":
         try:
             ff(
@@ -78,16 +114,20 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
     with tempfile.TemporaryDirectory(dir=out) as temp:
         tmp = Path(temp)
         files = []
+        waves = []
         frames = 0
         for index, shot in enumerate(shots):
             first, last = shot["frames"]
             count = last - first
+            offset = frames
             frames += count
             duration = count / 60
             args = ["-ss", first / 60, "-t", duration + 0.2, "-i", src]
             filters = [
                 "[0:v:0]fps=60,trim=end_frame=" + str(count) + ",setpts=PTS-STARTPTS"
             ]
+            if mode != "final":
+                filters[0] += f",scale={width}:{height}"
             move = shot.get("transition")
             if move:
                 # Ease to the unmodified picture in half a second. Only filter
@@ -107,10 +147,19 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
                     "[head][tail]concat=n=2:v=1:a=0,settb=1/60,setpts=N"
                 )
             fade = min(0.01, duration / 3)
+            prefix, delta, window = mix_filters(
+                mix_config,
+                sum(st["codec_type"] == "audio" for st in streams),
+                first,
+                last,
+            )
+            audio_args = ["-ss", first / 60 + delta, "-t", window + 0.2, "-i", src]
             audio = (
-                f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample={count * 800},"
+                f"{prefix}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample={count * 800},"
                 f"asetpts=PTS-STARTPTS,afade=t=in:d={fade},afade=t=out:st={duration - fade}:d={fade}"
             )
+            cue = sound if shot["item"] else None
+            icon_key = None
             if shot["item"]:
                 item = catalog[shot["item"]["id"]]
                 icon = tmp / f"{index}.png"
@@ -119,7 +168,7 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
                 center = 2 * round(width * 574 / 1920)
                 gap = 2 * round(height * 3 / 1080)
                 cv2.imwrite(str(icon), purchase_icon(item["icon"], size))
-                args.extend(["-i", icon])
+                icon_key = hashlib.sha256(icon.read_bytes()).hexdigest()
                 # Slide only within the gameplay area. The HUD occludes the
                 # icon at both ends, regardless of the background transition.
                 progress = "clip(min((t-0.12)/0.22,(1.62-t)/0.22),0,1)"
@@ -136,37 +185,87 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
                     ]
                 )
                 if sound:
-                    args.extend(["-i", sound])
                     audio += (
-                        "[bed];[2:a]aresample=48000,atrim=end=1.2,adelay=120:all=1,volume=0.64[shop];"
+                        f"[bed];[1:a]aresample=48000,atrim=end=1.2,adelay=120:all=1,volume={0.64 * 10 ** (gain(shop_db) / 20)}[shop];"
                         "[bed][shop]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:latency=1"
                     )
+            expected = count
+            if fps == 30:
+                expected = (frames + 1) // 2 - (offset + 1) // 2
+                filters[-1] += (
+                    f",select='eq(mod(n,2),{offset % 2})',settb=1/30,setpts=N"
+                )
             filters[-1] += "[video]"
-            filters.append(audio + "[audio]")
-            part = tmp / f"{index:03}.mov"
-            print("Encoding", index + 1, "of", len(shots), flush=True)
-            ff(
-                *args,
-                "-filter_complex",
-                ";".join(filters),
-                "-map",
-                "[video]",
-                "-map",
-                "[audio]",
-                *options,
-                "-pix_fmt",
-                "yuv420p",
-                "-video_track_timescale",
-                60000,
-                "-c:a",
-                "pcm_s16le",
-                part,
+            key = signature(
+                digest, renderer, first, last, filters, icon_key, options, fps
             )
-            if int(probe(part)[0]["nb_frames"]) != count:
-                raise RuntimeError(f"Incomplete source range {first}–{last}")
-            files.append(f"file '{part.name}'")
+            part = cache / (key + ".mov")
+            if expected:
+                if not part.exists():
+                    pending = tmp / "encode.mov"
+                    ff(
+                        *args,
+                        *(["-i", icon] if icon_key else []),
+                        "-filter_complex",
+                        ";".join(filters),
+                        "-map",
+                        "[video]",
+                        *options,
+                        "-r",
+                        fps,
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-video_track_timescale",
+                        60000,
+                        pending,
+                    )
+                    if int(probe(pending)[0]["nb_frames"]) != expected:
+                        raise RuntimeError(f"Incomplete source range {first}–{last}")
+                    pending.replace(part)
+                else:
+                    hits["video"] += 1
+                used.add(part)
+                files.append(f"file '../render-cache/{mode}/{part.name}'")
+            audio_key = signature(
+                digest,
+                renderer,
+                first,
+                last,
+                audio,
+                audio_version,
+                delta,
+                window,
+                version(cue) if cue else None,
+            )
+            wav = cache / (audio_key + ".wav")
+            if not wav.exists():
+                pending = tmp / "audio.wav"
+                ff(
+                    *audio_args,
+                    *(["-i", cue] if cue else []),
+                    "-filter_complex",
+                    audio + "[audio]",
+                    "-map",
+                    "[audio]",
+                    "-c:a",
+                    "pcm_s16le",
+                    pending,
+                )
+                pending.replace(wav)
+            else:
+                hits["audio"] += 1
+            used.add(wav)
+            waves.append(wav)
+        with wave.open(str(tmp / "mix.wav"), "wb") as mix:
+            mix.setparams((2, 2, 48000, 0, "NONE", "NONE"))
+            for wav in waves:
+                with wave.open(str(wav), "rb") as part:
+                    while block := part.readframes(48000):
+                        mix.writeframesraw(block)
+            if mix.getnframes() != frames * 800:
+                raise RuntimeError("Unexpected audio cache length")
         manifest = tmp / "parts.txt"
-        manifest.write_text("\n".join(files) + "\n")
+        manifest.write_text("\n".join(files) + "\n", encoding="utf8")
         final = tmp / "match.mp4"
         ff(
             "-f",
@@ -175,6 +274,12 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
             "0",
             "-i",
             manifest.name,
+            "-i",
+            "mix.wav",
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
             "-c:v",
             "copy",
             "-c:a",
@@ -188,8 +293,36 @@ def export(src, out, shots, catalog, sound, encoder="auto"):
         )
         v, a = probe(final)[:2]
         if (
-            int(v["nb_frames"]) != frames
+            (v["width"], v["height"]) != (width, height)
+            or v["r_frame_rate"] != f"{fps}/1"
+            or int(v["nb_frames"]) != (frames if fps == 60 else (frames + 1) // 2)
             or max(abs(float(s["duration"]) - frames / 60) for s in (v, a)) > 0.035
         ):
             raise RuntimeError("Export length mismatch")
-        final.replace(out / f"{out.name}.mp4")
+        suffix = "" if mode == "final" else f" - {mode}"
+        result = out / f"{out.name}{suffix}.mp4"
+        from quality import inspect
+
+        inspect(
+            final, out, mode, shots, catalog, sound, tmp / "mix.wav", (v, a), mix_config
+        )
+        final.replace(result)
+    for path in cache.iterdir():
+        if (
+            (release or path not in used)
+            and path.suffix in (".mov", ".wav")
+            and len(path.stem) == 64
+            and all(c in "0123456789abcdef" for c in path.stem)
+        ):
+            path.unlink()
+    record(
+        out,
+        "render",
+        start,
+        mode=mode,
+        hits=hits,
+        clips=len(shots),
+        seconds_out=frames / 60,
+        cache_bytes=sum(p.stat().st_size for p in cache.iterdir()),
+    )
+    return result

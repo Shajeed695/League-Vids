@@ -1,5 +1,6 @@
 """Short synthetic FFmpeg tests. No recording, music or sound asset is needed."""
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -71,3 +72,16 @@ class ExportTest(unittest.TestCase):
                 ("h264", "180", "aac"),
             )
             self.assertFalse(list(out.glob("*.mlt")))
+            export(
+                src,
+                out,
+                shots,
+                {"test": {"icon": np.full((48, 48, 3), 220, np.uint8)}},
+                silence,
+                "libx264",
+                shop_db=-3,
+            )
+            metrics = json.loads(
+                (out / "benchmarks.jsonl").read_text().splitlines()[-1]
+            )
+            self.assertEqual(metrics["hits"], dict(video=3, audio=2))

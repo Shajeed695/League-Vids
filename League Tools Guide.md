@@ -16,7 +16,7 @@ To inspect the proposed cuts before encoding, run this from PowerShell in the Le
 .\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\OBS recording.mp4" --plan-only
 ~~~
 
-Review **Review.md** for commentary, jump times, purchases, missing sounds and detected events. **plan.json** lists frame ranges, protected intervals and HUD events. **suggested.csv** holds editable source ranges. The first frame is included and the last is excluded. Follow the [channel guidelines](League%20Editing%20Guidelines.md) and watch the result before publishing. Check the first wave, reactions, chases, shop changes and last frames for the desktop. Automatic recognition can miss a fight without significant damage or a score change.
+Open **Review.html** locally for a risk-sorted view of every join. Use **Review.md** for commentary, jump times, purchases, missing sounds and detected events. **plan.json** lists frame ranges, protected intervals and HUD events. **suggested.csv** holds editable source ranges. The first frame is included and the last is excluded. Follow the [channel guidelines](League%20Editing%20Guidelines.md) and watch the result before publishing. Check the first wave, reactions, chases, shop changes and last frames for the desktop. Automatic recognition can miss a fight without significant damage or a score change.
 
 For a manual edit, copy suggested.csv to mine.csv, adjust start and end in source seconds and run the following command. Manual rows replace automatic selection. The renderer recalculates transitions and purchases. No project file is generated.
 
@@ -36,10 +36,50 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 | start, end | Explicit boundaries. Default start is the first wave at 01:00 in game or seven seconds before detected early action. The ending estimate allows 5.5 seconds after the last readable KDA. Verify it. |
 | reaction_end | End of the reaction to the first completed recall or death. By default the opening stays continuous through at least two minutes of lane and nine seconds after that event, extended through the current speech phrase. Without a detected reset it stays continuous. |
 | target | New plans default to 1200 seconds for review. Existing targets (including 900) remain in effect. Protected play takes priority. Aim for roughly 15 minutes after review. |
-| keep, skip | Lists of ranges such as [[310,360],[1330,1420]]. Use skip only for an explicit removal. It overrides protection. |
+| keep, skip | Lists of ranges such as [[310,360],[1330,1420]]. Use skip only for an explicit removal. It overrides automatic protection. Resolve overlaps with explicit keep decisions first. |
 | patch | Data Dragon version. Default 16.24.1. Select the patch matching the recording for accurate recipes. |
-| speech_track | Optional one-based transcription track. With three or four audio tracks the default is 2 for the OBS mic, otherwise 1. For another layout set this before preparation. Archive cached analysis before changing it. Export always uses track 1. |
+| speech_track | Optional one-based transcription track. With three or four audio tracks the default is 2 for the OBS mic, otherwise 1. For another layout set this before preparation. Changing it rebuilds dependent analysis. Export defaults to track 1. |
 | encoder | auto tests AMD H.264 and falls back to CPU x264 if unavailable. Set libx264 to force CPU. |
+
+## Previews, checks and revisions
+
+Append these options to the run.py command after the source and optional CSV. The drag-and-drop default is still the final export.
+
+| Option | Output |
+| --- | --- |
+| --plan-only | Refresh the plan and join review without rendering. |
+| --mode draft | 960×540 at 30 fps for pacing. |
+| --mode review | 1280×720 at 60 fps for timing and effects. |
+| --mode final | Source resolution at 60 fps. Use 1920×1080 OBS footage for the channel. |
+| --mode review --joins 1 4 | A separate reel of joins 1 and 4 with up to three seconds either side. Available in draft and review modes. The first shot of each pair omits its own earlier incoming effect. |
+| --release-cache | After a successful export, discard the selected render cache. Other modes, decisions, analysis and MP4s stay intact. |
+
+Draft and review files have separate suffixes. The join reel has its own numbered subfolder. Review files in the parent always describe the full proposed edit. Keep manual CSVs separate. Plan-only still updates those reports.
+
+**Review.html** links to the original recording on this PC. Keep it alongside the join images. If the browser cannot play the source, open it in a local player at the listed seconds. Each sheet samples the last three seconds before the cut, six points across the skipped interval and the first three seconds after the cut. The player buttons seek into the source. **joins.json** contains the underlying data. High priority includes speech edges, skipped events, questionable purchases and abrupt health changes. Medium includes commentary, nearby events and inventory changes. Low only means no such evidence. Watch all joins and inspect the full gaps where needed. Gold is estimated from item recipes, not read directly.
+
+**QC-final.json**, **QC-review.json** or **QC-draft.json** accompanies each export. Technical failures such as decode errors or length mismatches stop replacement of the MP4. Check warnings for black or frozen frames, prolonged silence, peaks, potentially repeated audio, sampled mix alignment, missing isolated speech, icons and shop cues. The alignment check compares the pre-encode mix with the export. It cannot detect sync errors already present in the recording. Stereo downmix, quiet commentary, very short shots and loud fights can produce ambiguous results. Verify every flagged passage and watch the final export in full. A clean report cannot certify editorial quality.
+
+### Persisting decisions
+
+Edit **decisions.json** in the match directory. Use a JSON array, source seconds and a reason for each entry. Keep and skip affect automatic plans only. A manual CSV takes precedence over both. A no_item entry suppresses the icon and cue if the incoming shot starts in the interval. A note preserves context only. Never treat an automatically suggested cut as creator approval.
+
+~~~json
+[
+  {"action":"keep","start":640,"end":656,"reason":"Delayed explanation"},
+  {"action":"skip","start":980,"end":988,"reason":"Approved removal"},
+  {"action":"no_item","start":1038,"end":1044,"reason":"Purchase already visible"},
+  {"action":"note","start":1340,"end":1418,"reason":"Check chase through recall"}
+]
+~~~
+
+### Performance and storage
+
+The overview and lossless HUD share one source decode. Clock readings use the HUD. **cache.json** tracks stage signatures, input versions and output sizes and timestamps. The local source registry checks the recording digest. Transcription, OCR, gameplay signals, HUD events and inventory classification are reused when inputs match. Do not edit generated data by hand. Move aside cache.json to force a fresh analysis if dependencies outside the tracked scripts or models change. Avoid simultaneous runs on the same match.
+
+**render-cache** holds independently keyed video segments and PCM audio. Only changed segments are encoded again. The final audio is assembled and encoded once per export. Old segments in the same mode are retired after successful replacement. Use --release-cache on the last export or delete the disposable render-cache folder after approval. Allow space for the cache, temporary audio and the completed MP4. Never remove matches.sqlite3 during cleanup.
+
+**benchmarks.jsonl** appends measured stage times, cache hits, bytes, clip counts, review priorities, detected and skipped events, transcription retries, decisions and QC warnings. Rendering time includes QC. Pipeline time includes all stages. Byte counts describe files on disk, not peak disk or memory usage. These metrics cannot measure ChatGPT billing or count undetected gameplay.
 
 ## Gameplay and audio
 
@@ -53,13 +93,42 @@ The default profile targets the tested 16:9, 60 fps League HUD with the minimap 
 - The editor estimates gold spent from recipes and owned components. Finished non-boot items with no further upgrade and a cost of at least 2,000 are treated as legendaries. This is an approximation. Undo, sales, free upgrades or patch differences can require review.
 - Only **Sound effects/shop.wav** is used as added audio. Supply the shop sound under that filename. With no file the pop-up stays silent and the report flags it. No music or other sound effects are added.
 
+### Commentary and mixing
+
+The first pass uses tiny.en with League vocabulary. Add a list of player names or phrases to `vocabulary` in settings.json. Uncertain segments get a second local base.en pass. A replacement must have higher average confidence, comparable length and similar endpoints. **words.json** retains timings and confidence. **retries.json** preserves both readings. Confidence is a heuristic. Verify slang and names by ear. Set `second_pass` to false for tiny.en alone.
+
+Keep the default combined mix for single-track recordings. For verified OBS stems only, add the following fields inside settings.json. These example values are illustrative. A nonempty mix uses track 2 for mic, 3 for game and 4 for Discord if present. It excludes combined track 1 and tracks above 4. Gain values are dB relative to the input. shop_db adjusts only the supplied cue relative to the approved level.
+
+~~~json
+{
+  "shop_db": 0,
+  "mix": {
+    "mic_db": 0,
+    "game_db": 0,
+    "discord_db": 0,
+    "mute": [[70, 71]],
+    "bridges": [[300, 302, 256]]
+  }
+}
+~~~
+
+Mute affects the mic alone. The example bridge replaces the mic over retained picture 300–302 with speech from 256–258. This lets a reaction continue across a jump or dialogue begin before the picture changes. Times are source seconds. Avoid overlapping bridges. Mutes apply to the destination after replacement. These are manual choices. The transcript describes the original source. Listen for context, repeated syllables, levels and synchronisation.
+
 ## Local setup and tests
 
-The current installation uses Python 3.12, the packages in LeagueTools/requirements.txt, FFmpeg and FFprobe on PATH, Faster-Whisper tiny.en in Models/tiny.en and English EasyOCR weights in Models/ocr. The environment, media and model caches are intentionally excluded from Git. On another PC these must be installed separately. To refresh the item data for a different patch, change the version below and in settings.json. This fetches only Riot's public catalog and sprite sheets.
+The current installation uses Python 3.12, the packages in LeagueTools/requirements.txt, FFmpeg and FFprobe on PATH, Faster-Whisper tiny.en in Models/tiny.en, Systran/faster-whisper-base.en in Models/base.en for optional retries and English EasyOCR weights in Models/ocr. The environment, media and model caches are intentionally excluded from Git. On another PC these must be installed separately. To refresh the item data for a different patch, change the version below and in settings.json. This fetches only Riot's public catalog and sprite sheets.
+
+To install the optional second-pass weights on a fresh machine, run this once from the project root. It downloads model files only. Transcription itself runs locally.
+
+~~~powershell
+.\.league-env\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-base.en',local_dir='Models/base.en',allow_patterns=['model.bin','config.json','tokenizer.json','vocabulary.txt'])"
+~~~
+
+To update the item catalog and run tests, use the following commands.
 
 ~~~powershell
 .\.league-env\Scripts\python.exe LeagueTools\fetch_items.py 16.24.1
 .\.league-env\Scripts\python.exe -m unittest discover -s LeagueTools
 ~~~
 
-The tests cover the opening, fights, recalls, objective links, purchase rules, plain cuts and MP4 export. The FFmpeg test uses synthetic frames and silence. No player media is needed.
+The tests cover the opening, fights, recalls, objective links, purchase rules, plain cuts and MP4 export. FFmpeg tests use synthetic frames, silence and isolated test tones. They also exercise caching, preview modes, audio separation and QC warnings. No player media is needed.
