@@ -6,5 +6,5 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-echo Draft ready. Save edits under a new name in Shotcut.
+echo Finished. Check Edits\League for the MP4 and review notes.
 pause

@@ -1,0 +1,204 @@
+"""Select continuous source ranges before considering the duration budget."""
+
+import re
+from statistics import median
+
+import numpy as np
+
+
+def game_zero(clock):
+    offsets = []
+    for t, words in clock:
+        if words and re.fullmatch(r"\d{1,2}:[0-5]\d", words[0]):
+            m, s = map(int, words[0].split(":"))
+            offsets.append(t - 60 * m - s)
+    if len(offsets) >= 2:
+        centre = median(offsets)
+        if sum(abs(x - centre) < 3 for x in offsets) >= 2:
+            return centre
+    raise ValueError(
+        "Game clock unclear. Set game_zero in settings.json (recording seconds)."
+    )
+
+
+def resets(samples):
+    # Fit the normal eight-second or Baron four-second countdown, tolerating
+    # occlusion by the shop. A cancelled channel should not unlock big cuts.
+    result = []
+    for i, (_, fill, _) in enumerate(samples):
+        if fill < 0.7:
+            continue
+        for seconds in (8, 4):
+            end = i + round(2 * seconds * fill)
+            points = [
+                (j, x[1])
+                for j, x in enumerate(samples[i:end], i)
+                if x[1] and abs(x[1] - (end - j) / (seconds * 2)) < 0.09
+            ]
+            if len(points) < 5 or points[-1][1] > 0.26:
+                continue
+            regen = max([x[0] for x in samples[end : end + 9]] or [0])
+            if regen < 0.72 or regen + 0.03 < samples[i][0]:
+                continue
+            if not result or end / 2 - result[-1] > 5:
+                result.append(end / 2)
+    return result
+
+
+def detect(samples, counters, zero):
+    events = []
+    prev = (0, 0, 0)
+    for t, _, score in counters["scores"]:
+        if not re.fullmatch(r"\d{1,2}/\d{1,2}/\d{1,2}", score):
+            continue
+        now = tuple(map(int, score.split("/")))
+        change = [x - y for x, y in zip(now, prev)]
+        if min(change) < 0 or max(change) > 5:
+            continue
+        for name, n in zip(("kill", "death", "assist"), change):
+            if n:
+                events.append((t, name, score))
+        prev = now
+    for t in resets(samples):
+        if not any(
+            k in ("kill", "death", "assist") and t - 2 <= u <= t + 2
+            for u, k, _ in events
+        ):
+            events.append((t, "recall", "channel + health"))
+    hp = np.array([r[0] for r in samples])
+    last = -10
+    for i, (h, _, valid) in enumerate(samples):
+        t = i / 2
+        if t < zero or not valid:
+            continue
+        if (
+            h == 0
+            and i
+            and hp[i - 1] > 0
+            and i + 5 < len(hp)
+            and not hp[i : i + 6].any()
+        ):
+            if not any(k == "death" and abs(s - t) < 5 for s, k, _ in events):
+                events.append((t, "death", "empty health bar"))
+        if t > zero + 8 and h and i >= 6 and not hp[i - 6 : i].any():
+            events.append((t, "respawn", "health restored"))
+        if i >= 4 and t - last >= 5 and h and max(hp[i - 4 : i]) - h >= 0.11:
+            events.append((t, "damage", f"{h:.0%} HP"))
+            last = t
+    for t, s in counters["banners"]:
+        if re.search("spawn|summon", s, re.I):
+            continue
+        found = re.search(
+            "turret|tower|dragon|drake|nash|baron|herald|inhib|atakhan|voidgrub",
+            s,
+            re.I,
+        )
+        if not found:
+            continue
+        kind = found[0].lower()
+        if kind == "nash":
+            kind = "baron"
+        if not any(k == kind and abs(u - t) < 8 for u, k, _ in events):
+            events.append((t, kind, s.strip()))
+    return sorted(events)
+
+
+def merge(spans, gap=0):
+    result = []
+    for a, b in sorted(spans):
+        if b <= a:
+            continue
+        if result and a <= result[-1][1] + gap:
+            result[-1][1] = max(b, result[-1][1])
+        else:
+            result.append([a, b])
+    return result
+
+
+def plan(cfg, events, speech, signals, zero, end):
+    fights = {"kill", "death", "assist", "damage"}
+    resets_at = [t for t, k, _ in events if k in ("death", "recall") and t >= zero]
+    early = [t for t, k, _ in events if k in fights and zero <= t < zero + 60]
+    start = cfg.get("start")
+    if start is None:
+        start = max(0, min([zero + 60] + [t - 7 for t in early]))
+    if not 0 <= start < end <= len(signals) / 2 + 0.5:
+        raise ValueError("Check start and end against recording duration")
+
+    def finish(t):
+        for a, b, _ in speech:
+            if a <= t < b:
+                return b + 0.15
+        return t
+
+    def begin(t):
+        return min([t] + [a - 0.2 for a, b, _ in speech if a < t < b])
+
+    first = min(resets_at, default=end)
+    safe = cfg.get("reaction_end") or finish(first + 9)
+    if safe < first:
+        raise ValueError("reaction_end must follow the first reset")
+    protect = [[start, max(safe, min(start + 120, end))], [end - 16, end]] + cfg.get(
+        "keep", []
+    )
+    active = []
+    for t, k, _ in events:
+        if t < start or t > end:
+            continue
+        if k in fights:
+            lead, tail = (7, 5) if k == "damage" else (14, 8)
+            active.append([t - lead, t + tail])
+        elif k in ("baron", "dragon", "drake", "herald", "atakhan", "voidgrub"):
+            # Follow a pick into the pit and stay until the resulting recall.
+            kills = [
+                u for u, j, _ in events if j in ("kill", "assist") and 0 < t - u < 48
+            ]
+            if not kills and k != "baron":
+                continue
+            a = min(kills) - 38 if kills else t - 16
+            b = next((u + 2 for u in resets_at if t < u < t + 32), t + 6)
+            active.append([a, b])
+    for a, b in merge(active, 8):
+        protect.append([begin(a), finish(b)])
+    required = merge([[max(start, a), min(end, b)] for a, b in protect], 4)
+    chosen = required.copy()
+    # Use spare time for commentary and movement in quieter stretches.
+    scores = np.asarray(signals)
+    extras = []
+    for (_, a), (b, _) in zip(required, required[1:]):
+        while b - a >= 10:
+            stop = finish(a + 19) if b - a > 30 else b
+            stop = min(stop, b)
+            region = scores[int(a * 2) : int(stop * 2)]
+            talk = sum(max(0, min(stop, y) - max(a, x)) for x, y, _ in speech)
+            score = (
+                talk / (stop - a)
+                + region[:, 0].mean() / 40
+                + min(1, region[:, 2].mean() / 1800)
+            )
+            previous = [
+                kind for t, kind, _ in events if t <= a and kind in ("death", "respawn")
+            ]
+            if previous and previous[-1] == "death":
+                score -= 2
+            if any(
+                a <= t < stop and kind in ("turret", "drake", "herald", "inhib")
+                for t, kind, _ in events
+            ):
+                score += 0.5
+            extras.append((score, a, stop))
+            a = stop
+    for _, a, b in sorted(extras, reverse=True):
+        if sum(y - x for x, y in chosen) + (b - a) / 2 < cfg["target"]:
+            chosen.append([a, b])
+    cuts = merge(chosen, 3)
+    for a, b in cfg.get("skip", []):
+        if not 0 <= a < b:
+            raise ValueError("Invalid explicit skip")
+        cuts = [
+            [u, v]
+            for x, y in cuts
+            for u, v in [(x, min(a, y)), (max(b, x), y)]
+            if v > u
+        ]
+    return cuts, required

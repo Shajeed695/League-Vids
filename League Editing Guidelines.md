@@ -31,7 +31,7 @@ These observations come from sampling [the supplied reference](References/bausff
 
 ## Purchase pop-ups after major cuts
 
-Check the inventory on both sides of every big cut and review the skipped shop footage. If nothing was bought, skip the pop-up. Otherwise, when gameplay resumes, briefly pop **one item icon** above the inventory, aligned with its lower-left edge. Keep the slots readable. Sync the supplied shop purchase sound to the icon's appearance.
+Compare the last retained frame before each big cut with the first frame after it. Review the skipped shop footage. **Only purchases hidden by the cut qualify.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, aligned with its lower-left edge. Keep the slots readable. Sync the supplied shop purchase sound to the icon's appearance.
 
 1. A newly completed **legendary item** always wins over components, even if its combine cost was lower. Examples include Trinity Force and Voltaic Cyclosword.
 2. If no legendary was completed, show the component that cost the most **during this shop visit**. Compare the actual gold paid for each purchase after crediting parts already owned. Check the shop or gold changes in the recording. Ignore full catalogue prices, prior spending, slot moves and undone purchases.
