@@ -70,7 +70,7 @@ Edit **decisions.json** in the match directory. Use a JSON array, source seconds
 
 ~~~json
 [
-  {"action":"keep","start":640,"end":656,"reason":"Delayed explanation"},
+  {"action":"keep","start":1339.65,"end":1378.65,"reason":"Keep Katarina setup through kill and combo"},
   {"action":"skip","start":980,"end":988,"reason":"Approved removal"},
   {"action":"no_item","start":1038,"end":1044,"reason":"Purchase already visible"},
   {"action":"note","start":1340,"end":1418,"reason":"Check chase through recall"}
@@ -159,7 +159,7 @@ Use a full-match plan with original source frames. The example deliberately chec
 .\.league-env\Scripts\python.exe LeagueTools\regression.py 2 "Regression/Match #2/historical-plan.json" --final
 ~~~
 
-The command verifies local fixture checksums and compares plan.json shots with the matching draft in LeagueTools/expectations.json. Times in the draft are source seconds converted to 60 fps frames. Results include original and excerpt-local frames and edit seconds. **covered** means the specified frame test passed. **review** means inspect a discrepancy. **manual** identifies checks requiring footage or audio. For example, --final checks unwanted reaction follow-ups against picture ranges, so verify any mic-only removal by ear. The checker never changes edits or promotes historical cuts into expected output.
+The command verifies local fixture checksums and compares plan.json shots with the confirmed timeline in LeagueTools/expectations.json. Match #2 clip 13 must be omitted in full for --final. Separately check visible purchase suppression with the shop visit retained. Times in the file are source seconds converted to 60 fps frames. Results include original and excerpt-local frames and edit seconds. **covered** means the specified frame test passed. **review** means inspect a discrepancy. **manual** identifies checks requiring footage or audio. For example, --final checks unwanted reaction follow-ups against picture ranges, so verify any mic-only removal by ear. The checker never changes edits or promotes historical cuts into expected output.
 
 ## Local setup and tests
 

@@ -6,6 +6,20 @@ The goal is to preserve more meaningful gameplay while reducing time spent searc
 
 Read [Design Decisions](Design%20Decisions.md) for current and proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
 
+## Regression timeline confirmation
+
+Match #1 clips 01–08 confirmed. The creator chose the level-three prediction as the gank entry and the first reset exit about one second after “too expensive”, before “But”. These replace the earlier draft timings for final review. Keep the historical fixture files and earlier validation results intact. Match #2 clips 01–13 confirmed. Clip 09 preview 2 is approved for wave clear, tower plates, enemy interaction and reaction pacing. For 3C protect every plate from the preceding hit until the gold starts fading just past its apex. The creator preferred clip 06 preview 2. For 3C, check that each entry precedes the cast and each kill has time to register. Keep attacks together when a cut would compromise either side. The 241.1–262 Pickaxe check uses a fixture-only return. The actual edit should return later. Omit all of clip 13. Keep the visible purchase example separate from this final timeline. Check the missed Hydra explanation at 770.96–776.42 and incomplete Clip 07 coverage at 923.817–941.183 on the cached Match #1 rough plan. Defer classification of rambling.
+
+## After all 21 regression timelines are confirmed
+
+**Planned follow-up.** Make the testing approach reproducible from a fresh clone while keeping all actual recordings and excerpts private. All 21 editorial decisions are confirmed. Implementation remains pending.
+
+1. **Public regression documentation and sanitised fixtures.** Document the purpose, expected behaviour and acceptance criteria for each case. Reuse the confirmed expectations in `LeagueTools/expectations.json`. Review example manifests, anonymised detector observations and benchmark summaries for personal details before including them.
+2. **Private media safeguards.** Keep the local regression collections intact and ignored by default. Track only reviewed public files. Verify that video, audio, HUD and battlefield samples, transcripts, raw analysis caches and private edit decisions stay out of Git and CI artefacts.
+3. **Reproducible synthetic tests.** Extend the existing tests with deterministic examples generated locally. Include positive cases and deliberate mistakes such as a missing kill, clipped reaction or duplicate purchase icon. Separate public unit and synthetic integration tests from local real-footage checks.
+4. **GitHub Actions.** Run lint and the public tests on pushes and pull requests. Install only the required dependencies. Verify that a clean checkout passes without private recordings or local model caches and that a deliberately broken expectation fails CI.
+5. **Repository README.** Explain the editing workflow, architecture, design trade-offs, installation, test commands and measured results. Give readers a short example they can reproduce. Distinguish what CI verifies from what still requires private footage and editorial review.
+
 ## Post-Match #2 implementation
 
 | Phase | Implemented | Remaining review |
@@ -13,7 +27,7 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 | A · Planning and cues | Wave-based minimum, post-wave resets, same-screen straight cuts, death exit prompts and objective buffers | Confirm wave meeting, delayed jokes, safety and sound endings by ear and eye. |
 | B · Purchases | Short skips, animation fit, new potion icons and independent trinket recognition | Ignore stack increases. Check uncertain swaps, tied spend, sales and obscured icons. |
 | C · Calibration and audit | Per-match HUD samples, settings and catalogue checks, clickable review of omissions and joins on automatic and CSV plans | Verify champion, spells, patch and track identities. Audit results cannot establish intent. |
-| D · Regression and farming | Frame comparisons for both collections, grouped CS changes and tower review prompts | Draft labels need creator review. Measure generalisation on another champion before attempting exact cuts. |
+| D · Regression and farming | Frame comparisons for both collections, grouped CS changes and tower review prompts | All 21 editorial decisions confirmed. Measure generalisation on another champion before attempting exact cuts. |
 
 ## Status and baseline
 
@@ -116,7 +130,7 @@ The final planner retest passed 36 unit tests, lint and the cached Match #1 cont
 Follow the [independent testing procedure](AGENTS.md#independent-testing). Define expected events and tolerances before running each test. Use a fresh tester for each round and report unverified cases explicitly.
 
 1. **Controlled checks.** Pair each positive case with a counterexample from [Design Decisions](Design%20Decisions.md). Verify timestamps, correct classification, protected coverage and absence of unintended cuts. Include false cooldowns, a fight without a kill, a distant kill, a visible purchase, a camera pan away from a tower and a contested wave. Compare automatic plans with advisory suggestions enabled and disabled. Suggestions alone must leave identical retained ranges.
-2. **Match #1 regression.** Verify checksums in the [local collection](Regression/Match%20%231/README.md). Use the eight excerpts for detection and source-frame offsets for timestamps. Use the saved JSON for full-match planner comparisons. Old cached data cannot validate new visual detectors. Check first wave at 03:40, Fiddlesticks gank around 05:30, first recall and reaction through about 06:21, both halves of the Zilean explanation at 10:40–10:56, the hidden Profane Hydra purchase near 13:00 and uninterrupted bot bush → Katarina kill → Baron → recall at 22:20–23:38. Check a visible purchase suppresses both icon and cue.
+2. **Match #1 regression.** Verify checksums in the [local collection](Regression/Match%20%231/README.md). Use the eight excerpts for detection and source-frame offsets for timestamps. Use the saved JSON for full-match planner comparisons. Old cached data cannot validate new visual detectors. Check first wave at 03:40, Fiddlesticks gank around 05:30, first recall through the natural pause after “too expensive” around 06:19, the first reaction through “that was just ego” near 10:42 with the two follow-ups omitted in the final, the hidden Profane Hydra purchase near 13:00 and the three Clip 08 sections from the current expectations file. Verify Clip 07 opens on Tryndamere before the joke. Check a visible purchase suppresses both icon and cue.
 3. **Match #2 field validation.** Manually mark events and must-keep ranges in the full source, including quiet stretches and fights without kills. Compare those labels against the existing planner and the proposed one. Record missed and falsely detected fights, missed and misclassified purchases, correctly identified farming sequences, false trim suggestions and any important footage removed. Inspect all gaps, reactions and joins. Compare cold and warm stage times, cache reuse, storage, review workload, manual corrections and rough duration. Report counts and sample sizes per detector. Leave unreliable signals advisory.
 
 Before expanding automatic behaviour, review the evidence with the creator. One recording cannot establish reliability across champions, patches and HUD layouts.

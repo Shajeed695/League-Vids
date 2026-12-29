@@ -1,5 +1,9 @@
 # Design decisions
 
+## Pacing across different actions
+
+The creator approved Match #2 clip 09 preview 2. Waiting for the full plate gold fade interrupted the rhythm between tower hits. The start of the fade leaves the reward readable while keeping the sequence moving. Enemy pressure ends the micro-cuts. After danger passes, a straight cut can connect the outcome to a delayed reaction. See the editing guide for the full example.
+
 This log records project-wide reasoning and open questions. See the [roadmap](Development%20Roadmap.md) for status and validation. Save individual match choices in the local `decisions.json`. When a decision changes, record what replaced it and why.
 
 ## 1. Preserve substance when evidence is incomplete
@@ -102,7 +106,7 @@ The limited manual override is separate from the broader champion-specific inter
 
 **Connected play goals.** Link overlapping activity when there is evidence of a common play. Keep quiet intervals during setup, pursuit and spectating when the outcome is unresolved. Err toward a longer rough cut if linkage is unclear, and flag weak links so unrelated events do not turn into long chains.
 
-- Match #1 regression case — bot bush → enemy appears → abilities → Katarina chase and kill → movement to Baron → Baron secured → recall. Preserve the entire sequence.
+- Match #1 Clip 08 supersedes the earlier uninterrupted Baron example. Protect the whole sequence in the rough pass. In the final keep the setup through the Katarina kill and combo together, shorten the approach to Baron and remove the wait after leaving the pit. Preserve the full death cue, announcement and recall remark.
 - Farming → enemy gank → escape → reaction.
 - Recall → purchase → Teleport → fight.
 - Teamfight → death → spectating → reaction.

@@ -1,27 +1,27 @@
 {
   "1": {
-    "01-wave": {"entry": [219, 221], "keep": [[220, 228]]},
-    "02-gank": {"keep": [[322, 338]], "review": "Include the gank setup and Cassiopeia outcome."},
-    "03-first-reset": {"keep": [[355, 381]], "review": "Wait through the first recall reaction."},
-    "04-zilean": {"keep": [[640, 656]], "review": "Keep the pause and explanation together."},
-    "05-shop": {"keep": [[759.38, 760.98]], "review": "Hydra only if hidden. Verify purchase cue and completed recall."},
-    "06-death": {"keep": [[873, 875], [880.74, 883.66]], "plain": [[874, 900]], "review": "Check any skipped pauses. Keep the complete thought on mixed audio."},
-    "07-return": {"keep": [[927, 928.51]], "review": "Listen for a natural lead-in before the words."},
-    "08-baron": {"keep": [[1340, 1418]], "review": "Uninterrupted bush, chase, kill, Baron sound and recall."}
+    "01-wave": {"entry": [219.333333, 220.333334], "keep": [[220.333333, 228]], "review": "Confirmed. Enter at clip 00:09–00:10 before the waves meet. Leave the brief scoreboard in and continue through lane."},
+    "02-gank": {"keep": [[315.266667, 345.016667]], "omit": [[308.266667, 315.266667]], "review": "Confirmed. Start at clip 00:07 before ‘level 3 is where it gets lit’. Remove the earlier rambling. Preserve the prediction and the entire remaining gank uninterrupted."},
+    "03-first-reset": {"keep": [[347.683333, 379.283333]], "omit": [[379.73, 386.483333]], "review": "Confirmed. Let ‘too expensive’ finish, keep about one second of natural breathing room, then cut before ‘But’. Target clip 00:31.60 based on the transcript. Verify by ear. Do not repeat purchases shown on screen."},
+    "04-zilean": {"keep": [[628.733333, 641.733333]], "omit": [[642.88, 655.68]], "review": "Confirmed. Keep the repeated stun exclamations through ‘that was just ego’ (clip ~00:13). Cut before ‘I should never die there’. Remove reactions two and three together. Verify the quick boundary on mixed audio."},
+    "05-shop": {"keep": [[747.666667, 766.34], [770.96, 776.42]], "omit": [[779.5, 781]], "review": "Confirmed. Keep the play, initial reaction and Hydra reasoning. Leave after the explanation, skip recall completion and purchase, then transition to gameplay with Profane Hydra and the supplied shop cue. Verify the hidden purchase and effect manually."},
+    "06-death": {"keep": [[864.85, 872.85], [878.16, 880.04]], "omit": [[873.5, 877.9], [880.74, 884.88]], "plain": [[872, 900]], "review": "Confirmed. Keep the quiet ‘there’s nothing I can do’ through clip ~00:08. Straight cut to just before ‘All right. Oh, that was misplayed’ around 00:13.3. Leave after misplayed. Drop the subsequent wave analysis. Check the quiet words and available pause by ear."},
+    "07-return": {"keep": [[923.816667, 941.183333]], "omit": [[919.816667, 923.5]], "review": "Confirmed. Enter around local 00:04 with the camera on Tryndamere. Keep the visual setup, ‘is my goat getting dove on Tryndamere?’ and the return to lane together."},
+    "08-baron": {"keep": [[1339.65, 1378.65], [1394.05, 1396.95], [1400.65, 1410.36]], "omit": [[1380, 1393.8], [1397.65, 1400.15], [1412, 1422.85]], "plain": [[1339.65, 1410.36]], "review": "Confirmed sequence. Keep local 00:07–00:46 through Katarina, combo comment and Q2. Straight cut to Q1 near 01:01.4 for the last Baron hits through walking out of the pit. Straight cut into the full Baron death sound near 01:08 and keep the announcement through ‘I think I’ll just recall’ with breathing room. Check boundaries by ear. Preserve the mixed track."}
   },
   "2": {
-    "01-early": {"keep": [[4, 14]], "review": "Opening includes pre-wave damage."},
-    "02-summoners": {"keep": [[89, 106]], "review": "D at 97, F at 105. Ignore death dimming."},
-    "03-shop": {"popup": [241.1, 262, "1037"], "review": "Pickaxe only if that shop visit is hidden. Listen for shop.wav."},
-    "04-wave": {"keep": [[402, 404]], "review": "Verify the actual last minion and level sound."},
-    "05-abilities": {"keep": [[446, 447.5], [457, 471]], "review": "Keep the R play even if it misses."},
-    "06-tower-wave": {"keep": [[526, 527.5]], "review": "Check minions remaining under tower."},
-    "07-travel": {"inspect": [600, 614], "review": "Enemy at 610. No automatic safe-travel conclusion."},
-    "08-reaction": {"keep": [[655, 657.48], [659.26, 659.64], [661.36, 663]], "plain": [[656, 663]], "omit": [[668.6, 670.2]], "review": "Keep both exclamations and the absurd damage remark. Verify words by ear before trimming."},
-    "09-push": {"inspect": [716, 751], "plain": [[716, 751]], "review": "Check CS at 720.5, 721.5, 722.5, 724, 726, 727.5. Keep burst, cannon autos, killing hits and tower first, second and last. CS is not a frame label."},
-    "10-level": {"keep": [[929.5, 944.5]], "review": "Verify the full level sound after the R."},
-    "11-joke": {"keep": [[971, 973], [979.82, 984.36]], "review": "Stay until safe. Shorten empty wait before joke. Transition only at later recall."},
-    "12-vayne": {"keep": [[1045.44, 1046.36], [1048.9, 1051.66]], "plain": [[1046, 1051.66]], "omit": [[1051.66, 1053.68]], "review": "Really, then Vayne remark. Check isolated mic boundary before follow-up around 1051.66."},
-    "13-visible-shop": {"no_popup": [1403, 1422], "review": "Only suppress the upgrade already shown. Review any second hidden purchase separately."}
+    "01-early": {"entry": [7, 8], "keep": [[8, 18]], "review": "Confirmed. Open at local 00:03–00:04 before the pre-wave attack and retain the remainder continuously."},
+    "02-summoners": {"keep": [[86, 110]], "omit": [[110.5, 116]], "review": "Confirmed. Keep lane, D Flash, F and death through both ‘I should’ve exhausted’ and both ‘I thought I had Ignite’ remarks. No cut or mic mute between them. Leave after the final Ignite near local 00:24. Check by ear because the transcript misses the ending."},
+    "03-shop": {"keep": [[238, 240.95]], "omit": [[241.27, 262]], "popup": [241.1, 262, "1037"], "review": "Confirmed. Finish ‘I cancelled my recall like an idiot, ughh’ before cutting near local 00:03.1. Drop subsequent rambling. Local 00:24 is a fixture-only return for checking the recall transition, Pickaxe and shop.wav. For the episode resume beyond this excerpt at the next meaningful action."},
+    "04-wave": {"keep": [[395, 405]], "review": "Confirmed. Stay continuous through the final minion, champion level-up sound and ability upgrade sound. Leave breathing room and exit around local 00:10. Verify both tails by ear."},
+    "05-abilities": {"keep": [[443, 474]], "review": "Confirmed. Enter around local 00:04 before the abilities and keep the entire remaining play including R. Leave humming audible unless a mix conflict requires muting."},
+    "06-tower-wave": {"keep": [[521, 524], [526, 527.3], [528, 529.5]], "omit": [[524, 526], [527.3, 528]], "plain": [[521, 529.5]], "review": "Confirmed. Keep the first two kills continuous, then use straight cuts. Preview 1 entered mid-Q2 and rushed the preceding kill. Check at normal speed that preview 2 preserves the cast from the start and gives each kill breathing room. Local 3–6, 8–9.3 and 10–11.5 seconds."},
+    "07-travel": {"keep": [[599, 616]], "review": "Confirmed. Keep the whole rune explanation through travel and camera pan. Preserve its continuation beyond the excerpt in the episode."},
+    "08-reaction": {"keep": [[649, 665.5]], "plain": [[649, 665.5]], "omit": [[667, 677]], "review": "Confirmed. Preserve both What reactions and pauses through the absurd damage remark with breathing room. Exit around local 16.5 before later analysis. Check by ear. Transition only on return to play."},
+    "09-push": {"keep": [[717.5, 723.35], [723.6, 724.7], [725.3, 726.4], [726.8, 728.1], [729.3, 732.2], [736.0, 737.5], [740.0, 744.3], [745.85, 751.0]], "omit": [[723.35, 723.6], [724.7, 725.3], [726.4, 726.8], [728.1, 729.3], [732.2, 736.0], [737.5, 740.0], [744.3, 745.85]], "plain": [[716, 751]], "review": "Confirmed. Preview 2 is the reference for switching from farming and plates to continuous danger and the reaction. Let Q2-auto-W-auto finish. Keep each plate until gold starts fading just past its apex. Mute quiet plate commentary only. Hold about one second after Comet, then cut back just before the reaction."},
+    "10-level": {"keep": [[932, 945.7]], "omit": [[928, 932], [945.7, 950]], "review": "Confirmed. Local 4 to about 17.7 continuous. Preserve ultimate clear, level and turret announcement. Exit in the quiet gap before the Herald vote cue. Verify by ear."},
+    "11-joke": {"keep": [[966, 976], [979.8, 984.4]], "omit": [[963, 966], [976, 979.8], [984.4, 993]], "plain": [[966, 984.4]], "review": "Confirmed. Local 3-13 covers two seconds of setup, fight and safety. Straight cut to 16.8-21.4 for the joke and breathing room. Drop later commentary. Transition only on the later recall return."},
+    "12-vayne": {"keep": [[1035, 1051.7]], "omit": [[1051.7, 1061]], "plain": [[1045, 1051.7]], "review": "Confirmed. Keep fight, Really, short pause, false start and full Vayne reaction. Leave breathing room before cutting around local 16.7 before I mean. Transition on return to gameplay."},
+    "13-visible-shop": {"omit": [[1403, 1422]], "review": "Confirmed. Skip all 19 seconds in the final edit. Only a routine allied tower push remains after the fight. The unfinished “I mean” and fragments obscured by mic filtering add no context. Evaluate hidden purchases across the actual return to play. Separately test visible Plated Steelcaps suppression only when the upgrade is shown. The earlier teamfight is outside this excerpt."}
   }
 }
