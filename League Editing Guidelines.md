@@ -31,6 +31,18 @@ These observations come from sampling [the supplied reference](References/bausff
 - **Match #1 (Ambessa) example, around 10:30 in the previous edit.** Keep one uninterrupted sequence from waiting in the bot bush through the Katarina chase and kill, the team's Baron take and the recall after Baron. Never jump straight from the chase to Baron.
 - Once larger cuts are allowed, trim uneventful travel, shopping and respawn waits between plays. Preserve explanations, jokes and reactions.
 
+## Silent travel and delayed remarks
+
+- After early-lane protection, review every rotation and gap between plays. Routinely cut silent walking across the map, the trip back to lane and idle time after a play. Use straight cuts. Leave enough of the departure and destination to understand the move and arrive before the next setup.
+- Keep meaningful positioning, flanks, stalking, escapes and movement under threat. Wait until the fight is clearly over and the player is safe. Silence alone cannot establish safety.
+- **Match #2, final edit 11:15–11:29.** Stay with the kill until safety is clear around 11:24. Skip the uneventful seconds and return about a second before the kill-steal joke around 11:29. Let the joke land, then make the larger recall cut.
+
+## Death screens
+
+- Keep the first substantive reaction, then normally cut the rest of the death screen. One-word exclamations such as “What?” or “Really?” do not count as the reaction. If the pause from death or an exclamation to the reaction exceeds about three seconds, trim most of the pause. Preserve the timing of short pauses.
+- Stay with a major fight still unfolding after death until the outcome is clear. Preserve important commentary across a picture change if needed. If no reaction follows, leave enough time to register the death and skip the uneventful wait.
+- **Match #2, final edit 07:44 and 11:50.** Keep both “What?” beats through the remark about absurd damage. Leave before “I feel like…”. In the later example, keep “Really?” through “Vayne is a hilarious champion man”, then leave before the follow-up analysis.
+
 ## Speech at both sides of a cut
 
 - Listen to both sides in context. Come in a fraction of a second before the first word of a thought. If the player is already speaking, back up to the start or wait for the next complete thought. Keep the setup of a joke, prediction or callback.
@@ -39,7 +51,13 @@ These observations come from sampling [the supplied reference](References/bausff
 - **When uncertain, retain the passage for review.** Give the creator the source time range including the preceding setup and following response, the corresponding edit time, a short description of the words and gameplay, and the proposed cut. Ask about that passage specifically.
 - **Example from the Match #1 (Ambessa) test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
 
+- When entering mid-sentence, an unimportant fragment may be muted on the verified isolated mic until the next sentence. Keep game audio continuous. For meaningful speech, retain the whole thought. An L-cut can carry the outgoing mic over the next picture and its game audio. Check for overlapping or duplicated speech. If only combined audio exists, move the cut instead.
+
 ## Uncontested farming, towers and objectives
+
+- Enter before or on the first damage to the wave. Confirm the last minion dies and allow about a second afterward. Listen for the level-up or other payoff sound and let it finish where possible. Match #2 at 05:24 and 06:30 left minions alive. At 11:03 another half-second would let the level-up sound play out.
+- **Match #2 at 08:04.** Keep the ability burst and quick pair of autos on the cannon together. Then jump to just before each remaining killing auto or ability, showing the hit and result. Skip the waits between attacks. Cut to just before the first tower hit, then the second, then the last. Keep rapid hits together. Stop these tiny straight cuts as soon as player interaction or nearby danger starts.
+- Compare the supplied Baus reference at 02:30–02:38, 07:41–07:52, 08:40–08:45 and 10:59–11:09 for the rhythm of these cuts.
 
 - Keep the start and outcome. For a lane push, show the first attack on the wave, the last minion kills and the move onto the tower. Keep a fast clear of a couple of seconds intact. In a longer clear, cut the repetitive middle with a straight cut.
 - Show the first tower hits. If the player keeps hitting it unopposed, jump to the destruction or the player's final hit and departure if the tower survives. Use the same rhythm for camps and neutral objectives. Let the last hit and result register.
@@ -78,6 +96,9 @@ These example costs illustrate the rule. Use the prices in the recorded match.
 - Whisper provides search markers. Check the actual footage before cutting. Silence can contain the best play, and a loud reaction can start after death.
 
 ## Delivery check
+
+- [ ] Review every silent walk and post-fight wait for a shorter cut. Verify safety before jumping to a delayed remark. Check the first substantive death reaction and any continuing fight.
+- [ ] Verify wave entry, each remaining last hit, tower contact and the sound after the final kill at normal speed. Listen across mic mutes and L-cuts.
 
 - [ ] Verify the first wave or earlier action, the first recall or death, and the complete reaction against the raw recording.
 - [ ] Compare all player fights with the source. Check every chase, kill, escape and linked objective for missing footage.

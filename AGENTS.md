@@ -6,7 +6,7 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 
 For development tasks, read the [Development Roadmap](Development%20Roadmap.md) for priorities, status and validation plans, then [Design Decisions](Design%20Decisions.md) for the reasoning, proposed values and exceptions. Resume from these documents after compaction or in a fresh session. Check the latest creator instructions and repository state before acting.
 
-**Current scope** — Phases 1 and 2 shipped in `ef5de11`. Match #1 is finished. Preserve its local regression collection. Phase 3 is under discussion. The creator wants R activations to carry very high editorial importance. The proposed 95/100 weight, timing windows and exceptions are untested. Neither implementation nor a Match #2 edit has been requested yet.
+**Current scope** — Phases 1 and 2 shipped in `ef5de11`. Match #1 and Match #2 have finished edits. Preserve the Match #1 regression collection and the existing Match #2 files. The creator requested Phase 3A gameplay protection and Phase 3B pacing and audio assistance. See the roadmap for validation status. Phase 3C precision farming and Phase 3D advanced interpretation remain deferred. No Match #3 edit is requested yet.
 
 Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
@@ -39,12 +39,16 @@ Keep `matches.sqlite3` in the project root even after deleting footage. This loc
 - Objective announcements protect nearby action. Review the omitted ranges for farming, last hits, threats and fights the HUD missed. Retain uncertain sequences.
 - Check inventory changes separately. Verify actual spend, cooldowns, visible purchases, undos and game patch.
 
+- Inspect `gameplay.json`, the events in `plan.json` and the pacing panel in Review.html. Confirm Flash slot, R behaviour and track assignments for each match. Look for missed activation countdowns and cuts through farm or level sounds. Never infer safety from an empty detector result. Pacing and gold checks need human review. Apply approved microphone choices through the existing mix settings only after listening to isolated stems.
+- Keep timing and storage notes alongside benchmarks in the local match folder. Describe unavailable usage metrics honestly.
+
 ## Independent testing
 
 - Before testing code or scripts, define pass criteria from the creator's intended outcome. Specify inputs, observable results, relevant tolerances and a counterexample. For example, a long travel skip must stay plain while an eligible death-screen skip gets a transition. Check the rendered effect when testing the renderer.
 - Delegate each test round, including retests after fixes, to a fresh agent with no inherited conversation. Prefer an older, lighter coding model such as `gpt-6.1-sol` when available. Provide requirements, criteria, files, commands and constraints. Invite additional edge cases. Keep test outputs temporary and preserve existing edits.
 - The tester runs checks independently and reports pass, fail or unverified for each criterion with evidence and reproduction steps. Report defects without changing the implementation or weakening criteria. A successful command alone cannot establish editorial correctness.
 - The implementing agent reviews findings, fixes failures and requests fresh verification. Disclose unavailable independent testing, blocked checks and any remaining audiovisual review. Never count an unverified criterion as passed.
+- After a failure, fix it and retest with a new agent using the same success criteria. If it fails again, try up to two more fix and retest rounds. Then isolate or disable the unreliable behaviour, continue other work and list each unresolved script, failed criterion and practical fallback in the final report. Preserve evidence for the next session.
 
 ## Regression examples and checks
 

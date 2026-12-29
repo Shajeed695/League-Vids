@@ -50,7 +50,7 @@ if mode == "prepare":
         graph = (
             FILTER.replace(
                 "[0:v]",
-                "[0:v]split[full][overview];[overview]fps=2,scale=320:180[scan];[full]",
+                "[0:v]split=3[full][overview][map];[map]fps=2,scale=960:540[field];[overview]fps=2,scale=320:180[scan];[full]",
             )
             + "[hud]"
         )
@@ -71,6 +71,13 @@ if mode == "prepare":
                 "-q:v",
                 "4",
                 str(out / "scan.avi"),
+                "-map",
+                "[field]",
+                "-c:v",
+                "mjpeg",
+                "-q:v",
+                "3",
+                str(out / "field.avi"),
                 "-map",
                 "[hud]",
                 "-c:v",
@@ -96,7 +103,7 @@ if mode == "prepare":
         out,
         "prepare",
         [digest, track, FILTER, code("analyze")],
-        ["scan.avi", "hud.mkv", "voice.wav", "speech_track.json"],
+        ["scan.avi", "field.avi", "hud.mkv", "voice.wav", "speech_track.json"],
         prepare,
     )
 elif mode == "speech":

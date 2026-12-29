@@ -100,7 +100,22 @@ def detect(samples, counters, zero):
             kind = "baron"
         if not any(k == kind and abs(u - t) < 8 for u, k, _ in events):
             events.append((t, kind, s.strip()))
-    return sorted(events)
+    # A shop overlay can delay KDA OCR well into the same death screen.
+    unique = []
+    dead_since = None
+    for t, k, detail in sorted(events):
+        if k == "respawn":
+            dead_since = None
+        if k == "death":
+            if (
+                dead_since is not None
+                and t - dead_since < 12
+                and not hp[int(dead_since * 2) : int(t * 2)].any()
+            ):
+                continue
+            dead_since = t
+        unique.append((t, k, detail))
+    return unique
 
 
 def merge(spans, gap=0):
@@ -176,12 +191,28 @@ def reset_skip(left, right, events):
 
 
 def plan(cfg, events, speech, signals, zero, end):
-    fights = {"kill", "death", "assist", "damage"}
+    fights = {"kill", "death", "assist", "damage", "trade", "R", "flash", "summoner"}
+    coverage = {
+        "damage": (7, 5),
+        "trade": (7, 5),
+        "R": (8, 6),
+        "flash": (10, 8),
+        "summoner": (8, 6),
+    }
     resets_at = [t for t, k, _ in events if k in ("death", "recall") and t >= zero]
-    early = [t for t, k, _ in events if k in fights and zero <= t < zero + 60]
     start = cfg.get("start")
     if start is None:
-        start = max(0, min([zero + 60] + [t - 7 for t in early]))
+        start = max(
+            0,
+            min(
+                [zero + 60]
+                + [
+                    t - coverage.get(k, (7, 5))[0]
+                    for t, k, _ in events
+                    if k in fights and zero <= t < zero + 60
+                ]
+            ),
+        )
     if not 0 <= start < end <= len(signals) / 2 + 0.5:
         raise ValueError("Check start and end against recording duration")
 
@@ -206,8 +237,32 @@ def plan(cfg, events, speech, signals, zero, end):
         if t < start or t > end:
             continue
         if k in fights:
-            lead, tail = (7, 5) if k == "damage" else (14, 8)
+            lead, tail = coverage.get(k, (14, 8))
             active.append([t - lead, t + tail])
+            # Protect the first delayed line independently of the advisory
+            # pacing pass. A longer pause may still be shortened in review.
+            if k in ("kill", "assist"):
+                line = next(
+                    ((x, y) for x, y, _ in speech if t < x < t + 24 and y > x), None
+                )
+                if line and line[0] - t > 3:
+                    protect.append([line[0] - 1, line[1] + 1])
+            if k == "death":
+                respawn = next(
+                    (u for u, j, _ in events if u > t and j == "respawn"), t + 30
+                )
+                for u, j, _ in events:
+                    if (
+                        j == "feed"
+                        and t < u < min(respawn, t + 25)
+                        and any(
+                            v >= u - 3
+                            and v <= u + 3
+                            and p in ("enemy", "assist", "kill")
+                            for v, p, _ in events
+                        )
+                    ):
+                        active.append([t, u + 4])
         elif k in ("turret", "tower", "inhib"):
             active.append([t - 7, t + 4])
         elif k in ("baron", "dragon", "drake", "herald", "atakhan", "voidgrub"):
@@ -256,7 +311,14 @@ def plan(cfg, events, speech, signals, zero, end):
         candidate = merge(chosen + pad_cuts([(a, b)], windows, start, end), 3)
         if sum(y - x for x, y in candidate) <= cfg.get("target", ROUGH_TARGET):
             chosen = candidate
-    cuts = pad_cuts(chosen, windows, start, end)
+    # Extend existing boundaries only. A last hit cannot prove a wave is over.
+    # Include a boundary exactly two seconds ahead of a sampled gain.
+    tails = [[t - 2 - 1 / 60, t + 1.5] for t, k, _ in events if k in ("cs", "level")]
+    for t in cfg.get("wave_ends", []):
+        if not 0 <= t <= end:
+            raise ValueError("wave_ends must contain source times within gameplay")
+        tails.append([t - 2, t + 1])
+    cuts = pad_cuts(chosen, merge(windows + tails), start, end)
     for a, b in cfg.get("skip", []):
         if not 0 <= a < b:
             raise ValueError("Invalid explicit skip")

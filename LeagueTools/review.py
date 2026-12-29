@@ -13,7 +13,16 @@ def classify(left, right, shot, events, words, windows):
     flags = []
     near = [e for e in events if left - 3 <= e[0] < right + 3]
     for t, k, _ in near:
-        if left <= t < right and k not in ("recall", "respawn"):
+        if left <= t < right and k not in (
+            "recall",
+            "respawn",
+            "cs",
+            "Q",
+            "W",
+            "E",
+            "routine_R",
+            "feed",
+        ):
             flags.append(f"Skipped {k} at {t:.2f}")
         elif (
             k in ("damage", "kill", "assist", "death")
@@ -94,9 +103,16 @@ def package(
     for row in choices:
         notes.append(f"{row['action']} {row['start']}–{row['end']} • {row['reason']}")
     for t, k, _ in events:
-        if k not in ("respawn", "recall") and not any(
-            a <= round(t * 60) < b for a, b in (s["frames"] for s in shots)
-        ):
+        if k not in (
+            "respawn",
+            "recall",
+            "cs",
+            "Q",
+            "W",
+            "E",
+            "routine_R",
+            "feed",
+        ) and not any(a <= round(t * 60) < b for a, b in (s["frames"] for s in shots)):
             notes.append(f"Skipped {k} at {t:.2f}s")
     for index, (prior, shot) in enumerate(zip(shots, shots[1:]), 1):
         left = prior["frames"][1] / 60
@@ -171,6 +187,21 @@ def package(
         "<p>Source seconds. Rows show outgoing, skipped, skipped and incoming frames. Check every gap in motion. Metadata cannot prove a play is complete.</p>",
     ]
     html.extend(f"<p>{escape(n)}</p>" for n in notes)
+    prompts = read(out / "pacing.json", [])
+    html.append(
+        f"<details><summary>{len(prompts)} pacing and listening checks (advisory)</summary>"
+    )
+    for p in prompts:
+        location = "omitted" if p["edit"] is None else f"edit {p['edit']:.2f}s"
+        html.append(
+            f'<p><button onclick="jump({max(0, p["start"] - 2)})">{escape(p["kind"])}</button> {p["start"]:.2f} to {p["end"]:.2f}s ({location}) {escape(p["detail"])}</p>'
+        )
+    html.append("</details>")
+    for index, shot in enumerate(shots):
+        if shot.get("gold_check"):
+            html.append(
+                f"<p>Join {index} gold check · {escape(shot['gold_check'])}</p>"
+            )
     for j in sorted(
         joins, key=lambda j: ("high", "medium", "low").index(j["priority"])
     ):

@@ -6,7 +6,7 @@ This log records project-wide reasoning and open questions. See the [roadmap](De
 
 **Established editing preference.** Keep the setup, commitment, consequence and reaction of every player fight, including misses and failed escapes. Allow roughly 20 minutes for a rough cut and aim for about 15 minutes after review. A connected play may run past the budget. Protect early lane, complete thoughts and meaningful gameplay as specified in the [editing guidelines](League%20Editing%20Guidelines.md).
 
-**Proposed Phase 3 policy.** When unsure, keep more and flag the passage. An extra minute in a rough cut is easier to review than a missing fight is to discover. Preserve the distinction between three questions.
+**Phase 3 policy.** When unsure, keep more and flag the passage. An extra minute in a rough cut is easier to review than a missing fight is to discover. Preserve the distinction between three questions.
 
 1. Did the event happen? For example, was R cast or temporarily disabled?
 2. How much does the event matter to the edit? A missed ultimate can still be entertaining.
@@ -16,7 +16,7 @@ This log records project-wide reasoning and open questions. See the [roadmap](De
 
 **Creator preference.** Give the R slot very high weighting. For most champions it signals action with an enemy. Even outside combat, an ultimate can make a fast wave clear, escape, objective steal or questionable play worth showing.
 
-**Proposed default, awaiting approval and testing.** Give a confirmed conventional R cast **95/100**, equal to Flash. Either event alone can protect the surrounding footage, even at full health with no KDA change, visible enemy or other combat signal. A missed cast still counts. These numbers rank editorial importance. No rule for adding scores or applying a global cut threshold has been agreed.
+**Current default.** Give a confirmed conventional R cast **95/100**, equal to Flash. Either event alone can protect the surrounding footage, even at full health with no KDA change, visible enemy or other combat signal. A missed cast still counts. These numbers rank editorial importance. No rule for adding scores or applying a global cut threshold has been agreed.
 
 | Event | Proposed importance out of 100 |
 | --- | ---: |
@@ -33,7 +33,7 @@ This log records project-wide reasoning and open questions. See the [roadmap](De
 | Individual Q, W or E activation | 15 |
 | CS increase | 10 |
 
-### Proposed protection windows
+### Initial protection windows
 
 Times are seconds on either side of the activation in the source. Use these as initial coverage for isolated events. Extend earlier for setup and later for a connected outcome, speech or reaction. Clamp to available footage. Never shorten a longer protected sequence to fit these windows.
 
@@ -46,7 +46,7 @@ Times are seconds on either side of the activation in the source. Use these as i
 | Teleport | 5 | 12 |
 | Cleanse | 8 | 8 |
 
-Track Exhaust and other summoners too. Their specific timing windows remain open. A full-health Flash away from a gank is a key test because health and KDA can stay unchanged.
+Only R and Flash use the named windows today. The other named rows are proposals. Both summoner slots are tracked, with a generic eight-second lead and six-second tail for the non-Flash slot. A full-health Flash away from a gank is a key test because health and KDA can stay unchanged.
 
 | R use | Footage to retain |
 | --- | --- |
@@ -61,7 +61,7 @@ Track Exhaust and other summoners too. Their specific timing windows remain open
 
 Check previous availability, the start of a cooldown countdown and a sustained icon change. Look for corroborating activity when the HUD is ambiguous. A single dim frame is insufficient. Death, insufficient mana, crowd control, an overlay or a temporary disable can make the icon unavailable. Treat uncertain activations as review candidates. Avoid counting every frame of a single countdown as another cast. Apply the same reasoning to Flash.
 
-**Proposed champion overrides.** Put exceptions in configuration so tuning a champion does not require rewriting detection. These are candidates for testing. No reduced score, override schema or automatic champion recogniser has been approved.
+**Champion exceptions.** Set routine_r to true to treat a frequent R like a supporting basic ability with priority 15. This is a manual per-recording choice. The following champions are examples to review. No champion is automatically identified.
 
 | Champion | Treatment to evaluate |
 | --- | --- |
@@ -72,7 +72,7 @@ Check previous availability, the start of a cooldown countdown and a sustained i
 | Kassadin | Distinguish routine movement from engagement or escape. |
 | Kog’Maw | Group repeated poke casts and look for connected action. |
 
-The limited override proposal is separate from the broader champion-specific interpretation deferred to Phase 3C.
+The limited manual override is separate from the broader champion-specific interpretation deferred to Phase 3D.
 
 ## 3. Combine evidence before classifying gameplay
 
@@ -100,7 +100,7 @@ The limited override proposal is separate from the broader champion-specific int
 
 ## 4. Protect connected sequences
 
-**Proposed extension of existing protection.** Link overlapping activity when there is evidence of a common play. Keep quiet intervals during setup, pursuit and spectating when the outcome is unresolved. Err toward a longer rough cut if linkage is unclear, and flag weak links so unrelated events do not turn into long chains.
+**Connected play goals.** Link overlapping activity when there is evidence of a common play. Keep quiet intervals during setup, pursuit and spectating when the outcome is unresolved. Err toward a longer rough cut if linkage is unclear, and flag weak links so unrelated events do not turn into long chains.
 
 - Match #1 regression case — bot bush → enemy appears → abilities → Katarina chase and kill → movement to Baron → Baron secured → recall. Preserve the entire sequence.
 - Farming → enemy gank → escape → reaction.
@@ -113,7 +113,7 @@ Protection and transition choice remain independent. A death or recall does not 
 
 ## 5. Suggest farming trims without applying them
 
-**Phase 3B proposal.** Combine CS, gold, ability use, health, enemy presence, nearby towers and commentary. Review candidate trims only after early-lane protection ends. Give short clears continuous coverage. The proposed **three-second** fast-clear threshold is a trial value for the creator’s “couple of seconds” preference.
+**Phase 3C proposal.** Combine CS, gold, ability use, health, enemy presence, nearby towers and commentary. Review candidate trims only after early-lane protection ends. Give short clears continuous coverage. The proposed **three-second** fast-clear threshold is a trial value for the creator’s “couple of seconds” preference.
 
 For a longer quiet push, show the approach, first hits, last minions, move onto tower, first tower hits and result. If the tower survives, keep the player's final hit and departure. Use the same rhythm for camps and neutral objectives. Suggest straight cuts in repetitive middles only.
 
@@ -127,6 +127,18 @@ For a longer quiet push, show the approach, first hits, last minions, move onto 
 
 Retain the continuous sequence when enemies intervene, the player takes damage, pressure affects a decision, meaningful commentary needs the time, a fight leads into the objective, or a wave leads into combat. A confirmed conventional ultimate used to clear a wave also protects that clear. When uncertain, preserve the footage and show the reviewer the surrounding context.
 
-## 6. Decisions still open
+## 6. Implementation decisions after Match #2
 
-Before enabling these proposals, settle the confirmation thresholds, sampling needs, champion overrides, how evidence is combined, maximum gaps for linking events and acceptable false-positive rates. Use the [validation plan](Development%20Roadmap.md#validation-plan) to measure errors and extra processing time. Leave low-performing detectors advisory. Continue to review entertainment value, intent, pacing, reactions and callbacks personally.
+The revised phase order prioritises preserving complete actions and finding silence before attempting individual attack cuts. The table above ranks editorial importance. The planner uses event-specific protection windows, not a sum of scores. Conventional R and configured Flash have priority 95. Other summoners get eight seconds before and six after. An observed enemy bar plus a nearby basic cast can protect a trade for seven seconds before and five after. Merge overlapping activity with gaps up to eight seconds. Feed events alone do not establish involvement. A nearby enemy or personal takedown can support extending protection after death.
+
+Use stable changes in the existing two-sample-per-second HUD. The small digit masks in digits.json were calibrated from the creator's Match #2 HUD. Missing or ambiguous readings are unknown. Gold changes are advisory because net spend can include income, refunds or several purchases. The inventory and visibility rules still decide the icon.
+
+CS can lag a kill, and missed last hits grant no CS. Expand only around existing automatic boundaries. Let a reviewer mark a wave end explicitly. Level changes give a conservative sound buffer. Neither detector establishes the exact end of a sound or wave.
+
+A delayed first line beginning more than three and less than 24 seconds after a kill or assist gets a second of lead and tail in the automatic plan. The Match #2 kill-steal joke otherwise fell just beyond the protected fight. Keep this separate from the review suggestions so switching off prompts cannot lose the line.
+
+Silence alone cannot establish travel, safety, humour or a finished reaction. Keep pacing prompts separate from selection. Require quiet mic samples and exclude protected ranges for travel. Use a separate explicit stem confirmation before proposing edit parameters. A reviewer must listen for transcription mistakes, incoming overlap, a trailing syllable and the next sentence.
+
+## 7. Remaining questions
+
+Validate different champions, HUD scales, spell haste, colour settings and late-game level displays. Measure missed fights and false positives on more recordings before tightening cuts. Keep tower hit timing, automatic judgement of uncontested farm, champion recognition and advanced fight interpretation deferred.

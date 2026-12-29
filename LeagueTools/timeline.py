@@ -10,10 +10,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from gameplay import DIGITS, interpret, purchase_check, scan
 from hud import ROOT, extract, proxy
 from items import DEFAULT_PATCH, choose, inventories, load_catalog
 from matches import edit_dir
+from pacing import suggestions
 from pipeline import code, decisions, stage, version, write
+from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from render import export, probe
 
@@ -133,6 +136,8 @@ def report(out, shots, events, speech, sound, protected, zero):
                     )
             previous = b
             if item:
+                if shot.get("gold_check"):
+                    notes.append("Gold cross-check • " + shot["gold_check"])
                 notes.append(
                     f"Purchase pop-up • {name} • estimated {item['paid']} gold"
                 )
@@ -236,18 +241,35 @@ def main():
     if abs(len(samples) / 2 - duration) > 1:
         raise ValueError("Incomplete HUD scan")
     events = detect(samples, read(out / "counters.json"), zero)
+    gameplay = []
+    if cfg.get("gameplay", True):
+        stage(
+            out,
+            "gameplay",
+            [
+                version(out / "hud.mkv"),
+                version(out / "field.avi"),
+                code("gameplay"),
+                version(DIGITS),
+            ],
+            ["gameplay.json"],
+            lambda: write(
+                out / "gameplay.json", scan(out / "hud.mkv", out / "field.avi", samples)
+            ),
+        )
+        gameplay = read(out / "gameplay.json")
+        events = sorted(events + interpret(gameplay, samples, cfg))
     valid = [i / 2 for i, row in enumerate(samples) if row[2]]
     if len(valid) < len(samples) * 0.35:
         raise ValueError("HUD profile mismatch. Verify HUD size and KDA visibility.")
     end = cfg.get("end") or min(duration, valid[-1] + 5.5)
+    signals = read(out / "signals.json")
     if args.csv:
         with args.csv.open(encoding="utf-8-sig") as f:
             cuts = [[float(r["start"]), float(r["end"])] for r in csv.DictReader(f)]
         protected = []
     else:
-        cuts, protected = plan(
-            cfg, events, speech, read(out / "signals.json"), zero, end
-        )
+        cuts, protected = plan(cfg, events, speech, signals, zero, end)
     catalog = load_catalog(cfg.get("patch", DEFAULT_PATCH))
     patch = cfg.get("patch", DEFAULT_PATCH)
     stage(
@@ -266,6 +288,14 @@ def main():
     )
     rows = read(out / "inventory.json")
     shots = assemble(src, cuts, catalog, rows, duration, events)
+    for prior, shot in zip(shots, shots[1:]):
+        if gameplay and shot["item"]:
+            shot["gold_check"] = purchase_check(
+                gameplay,
+                prior["frames"][1] / 60,
+                shot["frames"][0] / 60,
+                shot["item"]["paid"],
+            )
     for shot in shots:
         if any(
             r["action"] == "no_item" and r["start"] <= shot["frames"][0] / 60 < r["end"]
@@ -276,6 +306,22 @@ def main():
     if not sound.is_file():
         sound = None
     report(out, shots, events, speech, sound, protected, zero)
+    prompts = (
+        suggestions(
+            shots,
+            events,
+            speech,
+            signals,
+            samples,
+            protected,
+            optional(out / "speech_track.json", 1),
+            cfg.get("verified_stems") is True,
+            bool(args.csv),
+        )
+        if cfg.get("pacing", True)
+        else []
+    )
+    write(out / "pacing.json", prompts)
     from review import package
 
     package(

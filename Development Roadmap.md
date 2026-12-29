@@ -1,10 +1,10 @@
 # Development roadmap
 
-**Next decision** — Whether to implement Phase 3A and an advisory version of 3B before editing Match #2. Both are recommendations under discussion. The current request covers documentation only. Phase 3C is deferred.
+**Current work** — The creator approved 3A and 3B after Match #2. The revised 3B covers pacing and audio. The original farming proposal moves to 3C and advanced interpretation to 3D. Both later phases need separate approval.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
-Read [Design Decisions](Design%20Decisions.md) for the proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
+Read [Design Decisions](Design%20Decisions.md) for current and proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
 
 ## Status and baseline
 
@@ -12,18 +12,17 @@ Read [Design Decisions](Design%20Decisions.md) for the proposed weights, timing,
 | --- | --- | --- |
 | Phase 1 — efficiency | Implemented and tested | Shared decoding, analysis caches, selective rendering, previews, benchmarks and persistent edit decisions. |
 | Phase 2 — review and audio | Implemented and tested | Join review, export QC, word timestamps, League vocabulary, local transcription retries and optional stem editing. |
-| Full recording with Phases 1 and 2 | Requires validation | Run on the next authorised complete recording. The original Match #1 footage is gone. |
-| Phase 3A — detection and protection | Under discussion | Proposed first implementation. Test the detectors separately before relying on them for protection. |
-| Phase 3B — farming and objectives | Under discussion | Proposed alongside 3A. Start with review suggestions only. |
-| Phase 3C — advanced interpretation | Deferred | Revisit after Match #2 and evidence of remaining errors. |
+| Phases 1 and 2 on a full recording | Completed | Match #2 reached a rough cut and final MP4. See its local Usage.md for timings. |
+| Phase 3A — detection and protection | Implemented and tested | See validation below. |
+| Phase 3B — pacing and audio | Implemented and tested | Review prompts and conservative boundary protection. |
+| Phase 3C — precision gameplay editing | Deferred | Evaluate attack timing and contested waves first. |
+| Phase 3D — advanced interpretation | Deferred | Revisit after more match evidence. |
 
 “Approved for implementation” means the creator has requested that work. “Requires validation” means a specific claim still needs evidence. Move work to “implemented and tested” with the relevant revision, checks and limits.
 
 The [Phase 1 and 2 release](https://github.com/Shajeed695/League-Vids/commit/ef5de11) passed 26 tests and lint. A 13-second review export from the Match #1 shop excerpt took 35.96 seconds cold and 7.40 seconds warm. All six analysis caches and both pairs of audio and video segments were reused. This measures one short local run. Whole-match speed and ChatGPT usage savings remain unknown.
 
-Today the planner uses KDA, health drops, inferred recalls, respawns, objective announcements and speech. Some kills and assists already link to objectives and recalls. Inventory recognition already compares boundary frames and estimates spend from recipes. Phase 3 extends these features. Its proposed weights are absent from the current planner.
-
-## Phase 3A — proposed before Match #2
+## Phase 3A — gameplay detection and protection
 
 Reuse existing analysis passes and caches where practical. Validate that the crops and sampling frequency actually capture each event. Save timestamps, supporting evidence and uncertainty for review. Protect likely substance without giving individual detectors permission to delete footage.
 
@@ -38,7 +37,14 @@ Reuse existing analysis passes and caches where practical. Validate that the cro
 | Ability cooldowns | High for conventional icons | Medium | Medium overall | Give **confirmed R casts very high importance**. Treat basic casts as supporting evidence. |
 | Connected gameplay protection | Medium–high | High | Very high | Extend protection through linked events, outcomes and reactions. Review uncertain links. |
 
-## Phase 3B — proposed advisory features
+## Phase 3B — pacing and audio
+
+- Expand automatic boundaries near stable CS and level increases, with optional confirmed last-hit times. Preserve explicit overrides.
+- Surface silent travel, death pauses over three seconds, exclamations, possible first reactions, delayed remarks and threats during death screens. Confirm the meaning, timing and safety by watching.
+- Link checks to source playback and report edit positions. Suggest mic-only edits when verified stems permit them. Keep the mix untouched until a reviewer opts in.
+- A HUD change can protect a sound tail without recognising a particular sound. Spectral matching is deferred pending labelled examples and false-positive checks.
+
+## Phase 3C — precision gameplay editing
 
 | Improvement | Expected reliability | Difficulty | Expected benefit | Initial behaviour |
 | --- | --- | --- | --- | --- |
@@ -48,9 +54,9 @@ Reuse existing analysis passes and caches where practical. Validate that the cro
 | Suggested farming and tower trims | Unmeasured | Depends on detectors | Fewer manual searches | Show candidate boundaries and rationale in review. |
 | Gameplay confidence classification | Unmeasured | Depends on detectors | Prioritise review | Describe supporting and conflicting evidence using the decision log. |
 
-Do not automatically shorten footage based on 3B. A suggested trim must leave the underlying cut plan unchanged until reviewed. Record accepted match-specific changes in the local edit folder.
+Do not automatically shorten footage based on 3C. A suggested trim must leave the underlying cut plan unchanged until reviewed. Record accepted match-specific changes in the local edit folder.
 
-## Phase 3C — deferred
+## Phase 3D — advanced interpretation
 
 | Improvement | Expected reliability | Difficulty | Expected benefit | Reason to wait |
 | --- | --- | --- | --- | --- |
@@ -62,9 +68,26 @@ Do not automatically shorten footage based on 3B. A suggested trim must leave th
 
 ## How to read the estimates
 
-The original planning estimates for individual detections on a consistent HUD were very high (95–99%), high (85–95%), medium–high (75–90%), medium (60–80%) and low–medium (40–65%). These overlapping ranges are guesses. No Phase 3 accuracy study has been run. They are unsuitable as acceptance thresholds, probabilities for a particular event or estimates of editorial correctness. For example, detecting a feed change says nothing by itself about who was involved.
+The original planning estimates for individual detections on a consistent HUD were very high (95–99%), high (85–95%), medium–high (75–90%), medium (60–80%) and low–medium (40–65%). These overlapping ranges are guesses. Small fixture checks cannot establish population accuracy. They are unsuitable as acceptance thresholds, probabilities for a particular event or estimates of editorial correctness. For example, detecting a feed change says nothing by itself about who was involved.
 
 Expect the largest gains in finding fights without kills, ganks, escapes and farming sequences. Tower edits, purchases and death-screen continuity could also improve. The expected reduction in searching is greater than the expected reduction in final review time.
+
+## Independent validation after Match #2
+
+The first pass missed three gold readings in twelve samples, confused scoreboard and feed activity, timed a staged Q late and duplicated one death reaction. Splitting joined digits, checking portrait edges and badge colour, linking a recast countdown and merging duplicate death evidence resolved those cases. A second set exposed a conflicting CS digit template. Removing it and adding a template uniqueness test resolved both sets.
+
+- The latest full HUD scan matched CS and gold at all 24 sampled times per counter. Both sets informed fixes. They are regression evidence, not an independent estimate for a new game. Count abstentions as misses. Repeat with unseen footage before claiming general accuracy.
+- Sampled D Flash at 97, F at 105, W at 446, E at 446.5, Q at 447 and R at 465 and 937.5 matched visible countdown onsets within the required 1.5 seconds. No cast occurred at zero health. The enemy and feed checks flagged the fight near 972. The 600–614 interval had a real airborne enemy at 610 and no false feed or enemy flags after fixes. A remote feed change alone left the controlled plan unchanged.
+- The reaction checks found the longer lines at 661.36 and 1048.90 only once after exclamations. The remark after the kill at 972 had a one-second lead. Controlled checks excluded short pauses, ongoing combat, busy mic audio, unverified mix edits and speech overlap. Manual CSV and explicit skips retained precedence.
+- A separate 20-second launcher run from source 934–954 took 20.469 seconds cold and 1.923 warm on the initial build. The proxies aligned, the warm plan matched, disabling pacing preserved cuts and a manual CSV reproduced exact frames. These timings include analysis on a short excerpt with transcription retries off. No new full edit or audiovisual watch was requested.
+
+The final planner retest passed 36 unit tests, lint and the cached Match #1 continuity checks. All 15 regression checksums matched. On Match #2, the plan retained 19 ranges totalling 20:51.19. All 11 detected R and six Flash windows survived. The 403 and 943.5 level gains had at least a second of tail. The 972 kill and delayed joke remained together through 984.36. Explicitly skipping 980–981 still removed that second. The 20 review prompts included no travel candidates because protected play already filled the budget. Inspect long connected ranges manually. This result does not demonstrate travel recall on real matches.
+
+## Repeatable acceptance checks
+
+- Run the unit and lint commands in the tools guide. Use a separate project copy and registry for launcher tests. Require aligned proxy counts within one sample, mic duration within one video frame, a gameplay cache miss after a detector change followed by a hit, identical warm plans, unchanged shots with pacing disabled and exact manual CSV frames.
+- Compare visible CS and current gold against gameplay.json at source seconds 30, 100, 200, 300, 450, 600, 750, 900, 1050, 1200, 1350, 1500 and separately 60, 150, 250, 350, 500, 650, 800, 950, 1100, 1250, 1400, 1600. Require at least 11 of 12 exact per counter in each set. Repeat the spell, travel and fight checks above. Require the feed and enemy cues within three seconds of 972. Inspect every emitted R and Flash window for full protection even with a one-second target.
+- For the two deaths, require exactly one reaction candidate within three seconds of each first longer remark, with the exclamations separate. Verify the delayed joke survives with its lead. At the 943.5 level change, require a second or more of retained tail and an advisory warning on the old 944 cut. Test loud audio, active fights, mixed tracks and overlapping commentary. A travel prompt fails if it overlaps protected time, combat or speech. Unrelated safe suggestions elsewhere should remain available.
 
 ## Validation plan
 
@@ -72,6 +95,6 @@ Follow the [independent testing procedure](AGENTS.md#independent-testing). Defin
 
 1. **Controlled checks.** Pair each positive case with a counterexample from [Design Decisions](Design%20Decisions.md). Verify timestamps, correct classification, protected coverage and absence of unintended cuts. Include false cooldowns, a fight without a kill, a distant kill, a visible purchase, a camera pan away from a tower and a contested wave. Compare automatic plans with advisory suggestions enabled and disabled. Suggestions alone must leave identical retained ranges.
 2. **Match #1 regression.** Verify checksums in the [local collection](Regression/Match%20%231/README.md). Use the eight excerpts for detection and source-frame offsets for timestamps. Use the saved JSON for full-match planner comparisons. Old cached data cannot validate new visual detectors. Check first wave at 03:40, Fiddlesticks gank around 05:30, first recall and reaction through about 06:21, both halves of the Zilean explanation at 10:40–10:56, the hidden Profane Hydra purchase near 13:00 and uninterrupted bot bush → Katarina kill → Baron → recall at 22:20–23:38. Check a visible purchase suppresses both icon and cue.
-3. **Match #2 field validation, when authorised.** Manually mark events and must-keep ranges in the full source, including quiet stretches and fights without kills. Compare those labels against the existing planner and the proposed one. Record missed and falsely detected fights, missed and misclassified purchases, correctly identified farming sequences, false trim suggestions and any important footage removed. Inspect all gaps, reactions and joins. Compare cold and warm stage times, cache reuse, storage, review workload, manual corrections and rough duration. Report counts and sample sizes per detector. Leave unreliable signals advisory.
+3. **Match #2 field validation.** Manually mark events and must-keep ranges in the full source, including quiet stretches and fights without kills. Compare those labels against the existing planner and the proposed one. Record missed and falsely detected fights, missed and misclassified purchases, correctly identified farming sequences, false trim suggestions and any important footage removed. Inspect all gaps, reactions and joins. Compare cold and warm stage times, cache reuse, storage, review workload, manual corrections and rough duration. Report counts and sample sizes per detector. Leave unreliable signals advisory.
 
 Before expanding automatic behaviour, review the evidence with the creator. One recording cannot establish reliability across champions, patches and HUD layouts.

@@ -75,7 +75,7 @@ Edit **decisions.json** in the match directory. Use a JSON array, source seconds
 
 ### Performance and storage
 
-The overview and lossless HUD share one source decode. Clock readings use the HUD. **cache.json** tracks stage signatures, input versions and output sizes and timestamps. The local source registry checks the recording digest. Transcription, OCR, gameplay signals, HUD events and inventory classification are reused when inputs match. Do not edit generated data by hand. Move aside cache.json to force a fresh analysis if dependencies outside the tracked scripts or models change. Avoid simultaneous runs on the same match.
+The overview, 960×540 battlefield proxy (field.avi) and lossless HUD share one source decode. The first run after this upgrade rebuilds preparation and dependent caches. The field proxy for the 27:49 Match #2 recording used about 327 MB. Clock readings use the HUD. **cache.json** tracks stage signatures, input versions and output sizes and timestamps. The local source registry checks the recording digest. Transcription, OCR, gameplay signals, HUD events and inventory classification are reused when inputs match. Do not edit generated data by hand. Move aside cache.json to force a fresh analysis if dependencies outside the tracked scripts or models change. Avoid simultaneous runs on the same match.
 
 **render-cache** holds independently keyed video segments and PCM audio. Only changed segments are encoded again. The final audio is assembled and encoded once per export. Old segments in the same mode are retired after successful replacement. Use --release-cache on the last export or delete the disposable render-cache folder after approval. Allow space for the cache, temporary audio and the completed MP4. Never remove matches.sqlite3 during cleanup.
 
@@ -92,6 +92,27 @@ The default profile targets the tested 16:9, 60 fps League HUD with the minimap 
 - Purchase checks run independently of transitions. After a large cut, the editor compares recent inventory readings and the exact boundary frames. It suppresses visible purchases, slot moves and recently obscured cooldown icons.
 - The editor estimates gold spent from recipes and owned components. Finished non-boot items with no further upgrade and a cost of at least 2,000 are treated as legendaries. This is an approximation. Undo, sales, free upgrades or patch differences can require review.
 - Only **Sound effects/shop.wav** is used as added audio. Supply the shop sound under that filename. With no file the pop-up stays silent and the report flags it. No music or other sound effects are added.
+
+### Phase 3 settings and review
+
+Run the usual plan-only command first. The following optional keys go in settings.json. Rerun after a change.
+
+| Key | Behaviour |
+| --- | --- |
+| gameplay | Defaults to true. Set false to bypass the new gameplay observations and use the previous HUD events. Preparation still produces the shared field proxy. |
+| flash_slot | Defaults to "D" as in Match #2. Set "F" if swapped or null without Flash. Other summoners still receive protection. |
+| routine_r | Defaults to false. Set true for frequent form switches or movement casts that should require supporting evidence. Check champion behaviour manually. |
+| wave_ends | Optional array of confirmed last-hit times in source seconds. A nearby automatic cut expands to leave a second after the hit. Use keep to guarantee coverage of a whole missing wave. |
+| pacing | Defaults to true. Set false to clear advisory prompts. This has no effect on the plan, protective buffers or audio. |
+| verified_stems | Defaults to false. Set true only after listening to confirm isolated mic on track 2 and game on 3. Allows mic edit suggestions when speech_track is 2. Does not enable stem mixing. |
+
+**gameplay.json** caches one observation per half-second. Index 2t corresponds to source second t. CS, gold and level are numbers or null. Q/W/E/R/D/F pairs contain a possible countdown and a readiness cue. The enemy and feed flags only describe visible candidates. Check plan.json for accepted events and protection. The current level templates cover 1 through 14. Listen manually for late-game level sounds above 14. A gold discrepancy in Review.html or Review.md means inspect the purchase and ingredients, including multiple purchases, income and refunds. It never changes the icon selection.
+
+Use the **pacing and listening checks** section of Review.html for playback. **pacing.json** stores source start/end, edit time at the start (null if omitted), reason and optional mic parameters. Travel suggestions require automatic protection data, valid living HUD, motion and a quiet second track. Check map context, especially a chase without damage. When protection already fills the budget there may be no eligible travel suggestions. Still review silent walking within connected plays manually. Review the first longer utterance after exclamations, listen through delayed remarks and hold through ongoing fights. Always verify ASR against the actual audio.
+
+After a kill or assist the planner also protects a delayed first line starting more than three and less than 24 seconds later, with one second of lead and tail. The planner can expand existing clip edges around CS and level gains from two seconds before to 1.5 seconds after. Overlapping speech can extend this. Check the last minion visually and listen for the level sound. Explicit skips and CSVs win. Look for boundary prompts on manual cuts.
+
+For a verified mic edit, inspect the proposed source and destination. Each mute or bridges array is **one row** to append to the corresponding list under mix. Check existing overrides for conflicts. Listen to the result with game audio. The suggestions never modify the mix or decide which speech is important.
 
 ### Commentary and mixing
 
@@ -130,5 +151,7 @@ To update the item catalog and run tests, use the following commands.
 .\.league-env\Scripts\python.exe LeagueTools\fetch_items.py 16.24.1
 .\.league-env\Scripts\python.exe -m unittest discover -s LeagueTools
 ~~~
+
+Run lint from the root with `.\.league-env\Scripts\ruff.exe check LeagueTools --select E4,E7,E9,F,I`. See the [roadmap](Development%20Roadmap.md#repeatable-acceptance-checks) for separate real-footage checks.
 
 The tests cover the opening, fights, recalls, objective links, purchase rules, plain cuts and MP4 export. FFmpeg tests use synthetic frames, silence and isolated test tones. They also exercise caching, preview modes, audio separation and QC warnings. No player media is needed.
