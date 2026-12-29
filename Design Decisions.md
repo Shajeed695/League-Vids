@@ -142,3 +142,9 @@ Silence alone cannot establish travel, safety, humour or a finished reaction. Ke
 ## 7. Remaining questions
 
 Validate different champions, HUD scales, spell haste, colour settings and late-game level displays. Measure missed fights and false positives on more recordings before tightening cuts. Keep tower hit timing, automatic judgement of uncontested farm, champion recognition and advanced fight interpretation deferred.
+
+## 8. Editorial decisions after Match #2
+
+The creator accepted the editorial review with revisions recorded in the [guidelines](League%20Editing%20Guidelines.md). The earlier 0.5–1 second wave lead gave routine approaches too much time. Start on the attack. A change of activity may need more context, pending review of the next edit. A hidden trinket swap or potion-only purchase communicates an inventory change even without major spending. Both qualify, while control wards alone remain excluded.
+
+The full Baron sound conveys a match-wide result regardless of camera or team. For dragon and tower cues, participation, camera coverage or a nearby remark connects the result to the episode. Check the real audio tail. These editorial decisions leave detector behaviour and deferred development unchanged.

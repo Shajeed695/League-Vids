@@ -46,6 +46,8 @@ Reuse existing analysis passes and caches where practical. Validate that the cro
 
 ## Phase 3C — precision gameplay editing
 
+The [post-Match #2 guidelines](League%20Editing%20Guidelines.md) now specify first-attack wave entry. Evaluate longer lead-ins for changes of activity in a future edit before fixing any timing. Phase 3C remains deferred. Manual review also covers objective audio, internal death-screen cuts and purchase exceptions. No new automation has been approved or validated here.
+
 | Improvement | Expected reliability | Difficulty | Expected benefit | Initial behaviour |
 | --- | --- | --- | --- | --- |
 | Tower health tracking | Medium–high | Medium | High | Suggest first hits, final hits and likely destruction. |

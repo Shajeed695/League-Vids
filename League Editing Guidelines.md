@@ -15,26 +15,28 @@ These observations come from sampling [the supplied reference](References/bausff
 | 06:30–07:10 | Roughly 40 seconds of screen time takes the game clock from 12:50 to 14:44, passing 13:38 at 06:50. | Let an exchange play out, then jump ahead decisively. Avoid cutting every few seconds to meet a fixed pace. |
 | 09:35–09:46 | The camera follows a wave clear into pressure on the tower. | Keep enough of each step for viewers to see how the wave enables the push. |
 | 11:38–11:42 | The player is dead, but the camera follows the fight near the base. | Keep spectating when the result still hangs in the balance. Grayscale alone is a poor reason to cut. |
-| 12:15–12:40 | The Nexus falls, the player reacts over the client and results, then an end card appears for roughly ten seconds. | Deliver the outcome and last reaction. Use an end card only if channel artwork is available. |
+| 12:15–12:40 | The Nexus falls, the player reacts over the client and results, then an end card appears for roughly ten seconds. | Deliver the outcome and last reaction. Follow the ending rules below. |
 
 ## Opening and early lane
 
-1. **Start at 01:00 on the in-game clock**, when the first waves meet in lane. Verify the minions on screen because the recording may start well before the match. Skip loading, fountain commentary and teasers by default.
+1. **Start when the first waves meet in lane**, normally around 01:00 in game. Verify the minions on screen because the recording may start well before the match. Skip loading, fountain commentary and teasers by default.
 2. **If action happens earlier**, start a few seconds before it begins. Include the positioning or call that sets it up. Continue into lane under the same early-game rules.
-3. **Preserve the first few minutes.** Default to continuous footage. Most trims should remove only 1–2 seconds, with a few seconds at most. Avoid stacking small cuts to skip a longer stretch. Only make a large early cut if the creator explicitly requests it.
-4. **Wait for the first completed recall or first death, whichever happens first, and the end of the player's reaction** before allowing larger cuts. A cancelled recall doesn't count. If a connected play is still unfolding, stay with it.
+3. **Protect at least two minutes from wave meeting**, usually through 03:00 in game. Earlier footage does not count toward these two minutes. Default to continuous footage. Most trims should remove only 1–2 seconds, with a few seconds at most. Avoid stacking small cuts to skip a longer stretch. Only make a large early cut if the creator explicitly requests it.
+4. **Wait for the first completed recall or first death, whichever happens first, and the end of the player's reaction** before allowing larger cuts. Both conditions must be met. Extend protection for a late reset or delayed reaction. A cancelled recall doesn't count. If a connected play is still unfolding, stay with it.
 
 ## Fights and larger cuts
 
 - **Keep every fight the player participates in**, including routine kills, mistakes and unsuccessful chases. Start a few seconds before commitment, earlier if a bush setup, flank or prediction matters. Keep the engage, chase, kill or escape, consequences and reaction together at normal speed.
-- **Follow connected plays continuously.** If a pick leads directly into an objective, stay through the objective and reset. A death, a camera move or a quiet stretch during a chase is not a cut point by itself.
+- **Follow connected plays continuously.** Keep the approach when timing, positioning, a call or potential contest matters. Once the outcome is visible and threats, pursuit and re-engagement have ended, a safe walk to an uncontested objective can be shortened. Retain departure and arrival. A fixed timeout cannot establish safety. A death, a camera move or a quiet stretch during a chase is not a cut point by itself.
 - **Match #1 (Ambessa) example, around 10:30 in the previous edit.** Keep one uninterrupted sequence from waiting in the bot bush through the Katarina chase and kill, the team's Baron take and the recall after Baron. Never jump straight from the chase to Baron.
 - Once larger cuts are allowed, trim uneventful travel, shopping and respawn waits between plays. Preserve explanations, jokes and reactions.
+
+- Keep ganks, failed engages, meaningful trades, significant one-sided damage and consequential dodges or zoning. Judge isolated poke by its consequences. Keep off-screen team action when the camera or commentary connects it to the next decision. Review every R and Flash, including misses. Trim redundant surrounding time only when the setup and result remain clear.
 
 ## Silent travel and delayed remarks
 
 - After early-lane protection, review every rotation and gap between plays. Routinely cut silent walking across the map, the trip back to lane and idle time after a play. Use straight cuts. Leave enough of the departure and destination to understand the move and arrive before the next setup.
-- Keep meaningful positioning, flanks, stalking, escapes and movement under threat. Wait until the fight is clearly over and the player is safe. Silence alone cannot establish safety.
+- Keep meaningful positioning, flanks, stalking, escapes and movement under threat. Wait until the fight is clearly over and the player is safe. Silence alone cannot establish safety. Measure the whole safe stretch. Keep under 2 seconds, use judgment from 2 to under 4, usually shorten 4–8 and almost always shorten over 8. Check inside long protected rough-cut ranges too.
 - **Match #2, final edit 11:15–11:29.** Stay with the kill until safety is clear around 11:24. Skip the uneventful seconds and return about a second before the kill-steal joke around 11:29. Let the joke land, then make the larger recall cut.
 
 ## Death screens
@@ -43,10 +45,12 @@ These observations come from sampling [the supplied reference](References/bausff
 - Stay with a major fight still unfolding after death until the outcome is clear. Preserve important commentary across a picture change if needed. If no reaction follows, leave enough time to register the death and skip the uneventful wait.
 - **Match #2, final edit 07:44 and 11:50.** Keep both “What?” beats through the remark about absurd damage. Leave before “I feel like…”. In the later example, keep “Really?” through “Vayne is a hilarious champion man”, then leave before the follow-up analysis.
 
+- When dispensable follow-up speech starts immediately after the first reaction, end the verified isolated mic after the last word and leave about 0.5–1 second of gameplay sound before the transition. With mixed audio find a clean boundary by ear. Preserve meaningful follow-ups and delayed punchlines.
+
 ## Speech at both sides of a cut
 
-- Listen to both sides in context. Come in a fraction of a second before the first word of a thought. If the player is already speaking, back up to the start or wait for the next complete thought. Keep the setup of a joke, prediction or callback.
-- Let the sentence and reaction finish. Leave roughly one second of natural sound before cutting. If another sentence starts in that space, choose a different pause rather than leaving a stray syllable. A transition cannot substitute for this breathing room.
+- Listen to both sides in context. Come in a fraction of a second before the first word of a thought. If the player is already speaking, back up to the start or wait for the next complete thought. Keep the setup of a joke, prediction or callback. Preserve useful build, matchup and strategy explanations, deliberate comic repetition and genuine frustration. Trim empty repetition and filler even when grammatically complete.
+- Let the sentence and reaction finish. Leave roughly one second of natural sound before cutting. If another sentence starts in that space, choose a different pause or use the death-reaction exception above. A transition cannot substitute for this breathing room.
 - If the player genuinely abandons a sentence, cut before it begins. Trim inconsequential rambling at the end of a clip the same way. Listen ahead for a delayed completion or punchline. Never sacrifice a fight or meaningful on-screen action to remove speech from the combined track.
 - **When uncertain, retain the passage for review.** Give the creator the source time range including the preceding setup and following response, the corresponding edit time, a short description of the words and gameplay, and the proposed cut. Ask about that passage specifically.
 - **Example from the Match #1 (Ambessa) test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
@@ -55,25 +59,32 @@ These observations come from sampling [the supplied reference](References/bausff
 
 ## Uncontested farming, towers and objectives
 
-- Enter before or on the first damage to the wave. Confirm the last minion dies and allow about a second afterward. Listen for the level-up or other payoff sound and let it finish where possible. Match #2 at 05:24 and 06:30 left minions alive. At 11:03 another half-second would let the level-up sound play out.
+- **Start on the first attack animation**, without a fixed half-second lead. Show the wind-up and first impact. Compare the creator’s Baus examples at 02:39, 06:12, 07:16 and 07:47. **Trial only** — when changing activities, such as tower hits into a wave, allow a little more lead if it helps explain the change. Review the result with the creator after the next edit. Confirm the last minion dies and allow about a second afterward. Listen for the level-up or other payoff sound and let it finish where possible. Match #2 at 05:24 and 06:30 left minions alive. At 11:03 another half-second would let the level-up sound play out.
 - **Match #2 at 08:04.** Keep the ability burst and quick pair of autos on the cannon together. Then jump to just before each remaining killing auto or ability, showing the hit and result. Skip the waits between attacks. Cut to just before the first tower hit, then the second, then the last. Keep rapid hits together. Stop these tiny straight cuts as soon as player interaction or nearby danger starts.
 - Compare the supplied Baus reference at 02:30–02:38, 07:41–07:52, 08:40–08:45 and 10:59–11:09 for the rhythm of these cuts.
 
-- Keep the start and outcome. For a lane push, show the first attack on the wave, the last minion kills and the move onto the tower. Keep a fast clear of a couple of seconds intact. In a longer clear, cut the repetitive middle with a straight cut.
-- Show the first tower hits. If the player keeps hitting it unopposed, jump to the destruction or the player's final hit and departure if the tower survives. Use the same rhythm for camps and neutral objectives. Let the last hit and result register.
-- These trims apply only to isolated, uncontested activity after early-lane protection ends. Keep the sequence continuous if an enemy intervenes, pressure changes a decision, commentary needs the time or a fight leads directly into the objective. When uncertain, keep more in the rough cut.
+- Use these timing guides at normal speed. Keep clears of roughly three seconds or less continuous. Group attacks about 0.75 seconds apart or closer. For individual finishing hits allow roughly 0.2–0.4 seconds before and 0.15–0.3 after, extending for a readable wind-up. Leave 0.75–1.25 seconds after the final minion, longer for important sound. Allow roughly 0.3–0.5 seconds before tower contact and 1–2 seconds after destruction. If it survives, show the last hit and departure. For camps and neutral objectives show the start and outcome, shortening repetitive waits.
+- Apply only after early protection. A visible opponent farming at a distance need not prevent trims. Keep zoning, baiting, gank setup and any pressure that changes decisions continuous. Preserve important explanations with an isolated mic L-cut or cut in speech gaps. Keep the picture continuous if necessary. Keep game sound with the picture.
+
+## Objective audio
+
+- **Always keep the complete Baron kill sound**, for either team, including off-camera kills without commentary.
+- **Keep dragon kill sounds and tower announcements** when any one condition holds — the player participates, the camera covers the objective, or the player remarks on it near the take. Check both before and after. A remote, unrelated announcement alone need not hold the cut.
+- Check skipped footage as well as joins. Listen from the onset through the audible tail and adjust the picture cut to preserve the original sound. Protect important cues even when the visual event has ended. Never rely on a banner or a fixed buffer to mark the end.
 
 ## Transitions
 
-- **Only use a transition for a cut that skips a completed recall/reset or time on a death screen.** Verify the outgoing play and the return to gameplay. A long gap alone never qualifies. Use straight cuts for farming, tower hits, travel and ordinary trims. Never transition simply because a death or recall occurred on screen.
+- **Use a transition only when a completed recall or death-screen skip returns to gameplay.** Trims within the same death screen always stay plain, even across long pauses. Verify the outgoing play and the return to gameplay. A long gap alone never qualifies. Use straight cuts for farming, tower hits, travel and ordinary trims. Never transition simply because a death or recall occurred on screen.
 - Make eligible transitions longer, slower and less dramatic than the test export's 0.2-second shake. Vary the motion using the supplied reference. Keep movement restrained, allow it to settle before the next input and avoid repeated shakes. Use a clean cut if the reset is uncertain. Purchase pop-ups have their own eligibility check.
 
-## Purchase pop-ups after major cuts
+## Purchase pop-ups across cuts
 
-Compare the last retained frame before each big cut with the first frame after it. Review the skipped shop footage. **Only purchases hidden by the cut qualify.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, centred over the inventory panel. Follow the reference at 01:48. Use a rounded icon with a thin white border about 84% as wide as the panel. Slide it up from behind the HUD, hold still, then slide down behind the same edge. Keep the slots readable throughout. Sync the supplied shop purchase sound to the icon's appearance.
+Compare the last retained frame before each major cut or shorter cut hiding a significant shop change with the first frame after it. Review the skipped shop footage. **Only genuine inventory changes hidden by the cut qualify, including free trinket swaps.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, centred over the inventory panel. Follow the reference at 01:48. Use a rounded icon with a thin white border about 84% as wide as the panel. Slide it up from behind the HUD, hold still, then slide down behind the same edge. Keep the slots readable throughout. Sync the supplied shop purchase sound to the icon's appearance.
 
-1. A newly completed **legendary item** always wins over components, even if its combine cost was lower. Examples include Trinity Force and Voltaic Cyclosword.
-2. If no legendary was completed, show the component that cost the most **during this shop visit**. Compare the actual gold paid for each purchase after crediting parts already owned. Check the shop or gold changes in the recording. Ignore full catalogue prices, prior spending, slot moves and undone purchases.
+1. A newly completed **legendary item** always wins over components, even if its combine cost was lower. Examples include Trinity Force and Voltaic Cyclosword. Between two completed legendaries prefer higher spend this visit.
+2. If no legendary was completed, show the component or boots that cost the most **during this shop visit**. Compare the actual gold paid for each purchase after crediting parts already owned. Check the shop or gold changes in the recording. Ignore full catalogue prices, prior spending, slot moves and undone purchases.
+3. Show boots alone. On equal component spend favour the more significant build component. Flag a genuine tie for review.
+4. **Show potion-only purchases and free trinket swaps** using the same icon animation and supplied sound. Check stack increases and the actual new trinket. Ignore cooldown changes and automatic refills. Control wards alone get no icon. For a mixed visit keep the single-icon priority above. Flag an ambiguous potion versus trinket choice.
 
 | Before and after the cut | Show | Reason |
 | --- | --- | --- |
@@ -95,7 +106,15 @@ These example costs illustrate the rule. Use the prices in the recorded match.
 - Use the recorded mix as the starting point. Preserve voice, pings and impact sounds together. Cut in speech gaps and use short audio fades at rough joins. Avoid overlapping two sets of combat sounds. Keep speech clear during loud fights.
 - Whisper provides search markers. Check the actual footage before cutting. Silence can contain the best play, and a loud reaction can start after death.
 
+## Ending and competing priorities
+
+Keep the decisive play, Nexus result and immediate reaction. Include entertaining or useful client commentary. Trim routine navigation and results. Keep black frames only for a worthwhile final reaction. Omit an outro or end card unless supplied for that purpose or requested. Check for private information.
+
+When rules compete, prioritise in descending order — specific creator instructions (including mandatory sound protection), meaningful gameplay from setup through outcome, important commentary and humour, early protection, wave and objective outcomes and important sounds, natural continuity, downtime removal, farming rhythm, presentation effects, then duration. Keep uncertain material in the rough cut. Refine redundant time in the final pass while respecting explicit continuous sequences.
+
 ## Delivery check
+
+- [ ] Audit all Baron kills and qualifying dragon and tower cues by ear. Verify hidden potion and trinket changes, including short gaps. Check that internal death-screen cuts stay plain.
 
 - [ ] Review every silent walk and post-fight wait for a shorter cut. Verify safety before jumping to a delayed remark. Check the first substantive death reaction and any continuing fight.
 - [ ] Verify wave entry, each remaining last hit, tower contact and the sound after the final kill at normal speed. Listen across mic mutes and L-cuts.

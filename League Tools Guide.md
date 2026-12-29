@@ -83,6 +83,10 @@ The overview, 960×540 battlefield proxy (field.avi) and lossless HUD share one 
 
 ## Gameplay and audio
 
+Follow the [editing guidelines](League%20Editing%20Guidelines.md) during manual review. The planner measures early protection from the selected opening, so check two full minutes from lane meeting separately. Review internal death-screen skips for unwanted effects. Announcement OCR cannot establish participation, related commentary or audio duration. Listen for both teams’ Baron kills and qualifying dragon and tower cues even in skipped footage.
+
+In LeagueTools/items.py the selector ignores gaps of three seconds or less and requires positive spend. Review hidden free swaps, potion stacks, control wards, tied purchases and short gaps individually. A missing automatic icon may need manual editing.
+
 The default profile targets the tested 16:9, 60 fps League HUD with the minimap at bottom right, clock and KDA at top right, and inventory near bottom center. It rescales analysis to 1080p coordinates. Keep the combined audio first in OBS. Other HUD sizes, languages, champions with unusual resource displays, custom overlays and mid-match recordings can change detection. Check the plan when changing settings.
 
 - A twice-per-second HUD scan tracks health, score changes, channel progress and inventory. OCR reads announcements. Clock anchors convert source times to game time. Speech is grouped at pauses. Closely spaced engagements are merged. Picks leading into objectives can extend through the following recall.
