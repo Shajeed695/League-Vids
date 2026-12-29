@@ -13,7 +13,15 @@ DEFAULT_PATCH = "16.24.1"
 
 def load_catalog(patch=DEFAULT_PATCH):
     folder = ROOT / "Models/items" / patch
-    data = json.loads((folder / "item.json").read_text(encoding="utf8"))["data"]
+    path = folder / "item.json"
+    if not path.is_file():
+        raise ValueError(f"Missing item catalogue {path}. Check settings.json patch.")
+    document = json.loads(path.read_text(encoding="utf8"))
+    if document.get("version") != patch:
+        raise ValueError(
+            f"Item catalogue version does not match configured patch {patch}"
+        )
+    data = document["data"]
     sheets = {}
     catalog = {}
     for key, row in data.items():
@@ -23,6 +31,10 @@ def load_catalog(patch=DEFAULT_PATCH):
         name = img["sprite"]
         if name not in sheets:
             sheets[name] = cv2.imread(str(folder / name))
+            if sheets[name] is None:
+                raise ValueError(
+                    f"Missing or unreadable sprite sheet {name} for {patch}"
+                )
         x, y = img["x"], img["y"]
         icon = sheets[name][y : y + img["h"], x : x + img["w"]]
         price = row["gold"]["total"]
@@ -113,12 +125,52 @@ def purchases(before, after, catalog):
     return result
 
 
-def choose(rows, start, end, catalog, edges=None):
-    if end - start <= 3:
+TRINKETS = ("3340", "3363", "3364")
+POTIONS = {"2003", "2031", "2033"}
+
+
+def trinket_ids(slots, catalog):
+    """Read only the separate trinket tile. Unknowns never vote for a swap."""
+    keys = [k for k in TRINKETS if k in catalog]
+    if len(keys) < 2:
+        return [None] * len(slots)
+    templates = np.stack([fingerprint(catalog[k]["icon"]) for k in keys])
+    result = []
+    for frame in slots:
+        tile = frame[5:31, 106:132]
+        if tile.shape[:2] != (26, 26) or tile.std() < 16:
+            result.append(None)
+            continue
+        scores = templates @ fingerprint(tile)
+        first, second = np.argsort(scores)[-2:][::-1]
+        result.append(
+            keys[first]
+            if scores[first] >= 0.60 and scores[first] - scores[second] >= 0.15
+            else None
+        )
+    return result
+
+
+def swap(ids, i, j):
+    if ids is None or not 0 < i <= j < len(ids):
+        return None
+    old, new = ids[i - 1], ids[j]
+    if (
+        old
+        and new
+        and old != new
+        and ids[max(0, i - 5) : i].count(old) >= 3
+        and ids[j : j + 5].count(new) >= 3
+    ):
+        return old, new
+
+
+def choose(rows, start, end, catalog, edges=None, trinkets=None, exact_trinkets=None):
+    if end <= start:
         return None
     # Look only on the retained sides. Veto a candidate if the last visible
     # sample already contained it, even if the purchase was very recent.
-    i, j = round(start * 2), round(end * 2)
+    i, j = min(len(rows), round(start * 2)), round(end * 2)
     before = stable(rows[max(0, i - 5) : i])
     if i > 0:
         before |= Counter(rows[i - 1])
@@ -136,6 +188,15 @@ def choose(rows, start, end, catalog, edges=None):
     options = [
         item
         for item in purchases(before, after, catalog)
-        if after[item["id"]] > history[item["id"]]
+        if item["id"] != "2055"
+        and after[item["id"]] > history[item["id"]]
+        and not (item["id"] in POTIONS and history[item["id"]])
     ]
-    return max(options, key=lambda p: (p["legendary"], p["paid"]), default=None)
+    regular = [item for item in options if item["id"] not in POTIONS]
+    if regular:
+        return max(regular, key=lambda p: (p["legendary"], p["paid"]))
+    change = swap(trinkets, i, j)
+    if change and (edges is None or change == tuple(exact_trinkets or ())):
+        key = change[1]
+        return dict(id=key, name=catalog[key]["name"], paid=0, legendary=False)
+    return max(options, key=lambda p: p["paid"], default=None)

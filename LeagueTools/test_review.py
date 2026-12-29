@@ -24,7 +24,7 @@ class ReviewCuts(unittest.TestCase):
 
     def test_reset_evidence(self):
         events = [(10, "death", ""), (35, "respawn", ""), (70, "recall", "")]
-        self.assertEqual(reset_skip(19, 25, events), "death")
+        self.assertIsNone(reset_skip(19, 25, events))
         self.assertEqual(reset_skip(19, 40, events), "death")
         self.assertEqual(reset_skip(77, 99, events), "recall")
         self.assertEqual(reset_skip(60, 75, events), "recall")

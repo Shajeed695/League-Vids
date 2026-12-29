@@ -187,6 +187,32 @@ def package(
         "<p>Source seconds. Rows show outgoing, skipped, skipped and incoming frames. Check every gap in motion. Metadata cannot prove a play is complete.</p>",
     ]
     html.extend(f"<p>{escape(n)}</p>" for n in notes)
+    profile = read(out / "calibration.json", {})
+    report = read(out / "audit.json", {})
+    if profile:
+        html.append("<h2>Match calibration</h2>")
+        if profile.get("sheet"):
+            html.append('<img src="calibration.jpg" alt="Three HUD samples">')
+        html.append(
+            f"<p>Confirm champion, R, D/F slots, HUD, patch and tracks · {escape(str({k: v for k, v in profile.items() if k != 'checks'}))}</p>"
+        )
+        html.extend(f'<p class="high">{escape(n)}</p>' for n in profile["checks"])
+    if report:
+        html.append(
+            f"<details><summary>Cut audit · {len(report['issues'])} checks · {report['duration']}s · {report['duration_review']} review</summary>"
+        )
+        html.append(
+            "<p>Edit time points to the next join for omitted footage. Check original audio for every cue.</p>"
+        )
+        for a, b, k, reason in report["cues"]:
+            html.append(
+                f'<p><button onclick="jump({a})">{escape(k)}</button> {a}–{b}s · {escape(reason)}</p>'
+            )
+        for r in report["issues"]:
+            html.append(
+                f'<p><button onclick="jump({max(0, r["start"] - 2)})">{escape(r["kind"])}</button> {r["start"]}–{r["end"]}s · edit {r["edit"]}s · {escape(r["detail"])}</p>'
+            )
+        html.append("</details>")
     prompts = read(out / "pacing.json", [])
     html.append(
         f"<details><summary>{len(prompts)} pacing and listening checks (advisory)</summary>"

@@ -1,0 +1,27 @@
+{
+  "1": {
+    "01-wave": {"entry": [219, 221], "keep": [[220, 228]]},
+    "02-gank": {"keep": [[322, 338]], "review": "Include the gank setup and Cassiopeia outcome."},
+    "03-first-reset": {"keep": [[355, 381]], "review": "Wait through the first recall reaction."},
+    "04-zilean": {"keep": [[640, 656]], "review": "Keep the pause and explanation together."},
+    "05-shop": {"keep": [[759.38, 760.98]], "review": "Hydra only if hidden. Verify purchase cue and completed recall."},
+    "06-death": {"keep": [[873, 875], [880.74, 883.66]], "plain": [[874, 900]], "review": "Check any skipped pauses. Keep the complete thought on mixed audio."},
+    "07-return": {"keep": [[927, 928.51]], "review": "Listen for a natural lead-in before the words."},
+    "08-baron": {"keep": [[1340, 1418]], "review": "Uninterrupted bush, chase, kill, Baron sound and recall."}
+  },
+  "2": {
+    "01-early": {"keep": [[4, 14]], "review": "Opening includes pre-wave damage."},
+    "02-summoners": {"keep": [[89, 106]], "review": "D at 97, F at 105. Ignore death dimming."},
+    "03-shop": {"popup": [241.1, 262, "1037"], "review": "Pickaxe only if that shop visit is hidden. Listen for shop.wav."},
+    "04-wave": {"keep": [[402, 404]], "review": "Verify the actual last minion and level sound."},
+    "05-abilities": {"keep": [[446, 447.5], [457, 471]], "review": "Keep the R play even if it misses."},
+    "06-tower-wave": {"keep": [[526, 527.5]], "review": "Check minions remaining under tower."},
+    "07-travel": {"inspect": [600, 614], "review": "Enemy at 610. No automatic safe-travel conclusion."},
+    "08-reaction": {"keep": [[655, 657.48], [659.26, 659.64], [661.36, 663]], "plain": [[656, 663]], "omit": [[668.6, 670.2]], "review": "Keep both exclamations and the absurd damage remark. Verify words by ear before trimming."},
+    "09-push": {"inspect": [716, 751], "plain": [[716, 751]], "review": "Check CS at 720.5, 721.5, 722.5, 724, 726, 727.5. Keep burst, cannon autos, killing hits and tower first, second and last. CS is not a frame label."},
+    "10-level": {"keep": [[929.5, 944.5]], "review": "Verify the full level sound after the R."},
+    "11-joke": {"keep": [[971, 973], [979.82, 984.36]], "review": "Stay until safe. Shorten empty wait before joke. Transition only at later recall."},
+    "12-vayne": {"keep": [[1045.44, 1046.36], [1048.9, 1051.66]], "plain": [[1046, 1051.66]], "omit": [[1051.66, 1053.68]], "review": "Really, then Vayne remark. Check isolated mic boundary before follow-up around 1051.66."},
+    "13-visible-shop": {"no_popup": [1403, 1422], "review": "Only suppress the upgrade already shown. Review any second hidden purchase separately."}
+  }
+}

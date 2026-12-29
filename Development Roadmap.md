@@ -1,10 +1,19 @@
 # Development roadmap
 
-**Current work** — The creator approved 3A and 3B after Match #2. The revised 3B covers pacing and audio. The original farming proposal moves to 3C and advanced interpretation to 3D. Both later phases need separate approval.
+**Current work** — The creator approved 3A and 3B after Match #2. The revised 3B covers pacing and audio. The original farming proposal moves to 3C and advanced interpretation to 3D. The first 3C review prompts are available. Automatic precision cuts and 3D remain deferred.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
 Read [Design Decisions](Design%20Decisions.md) for current and proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
+
+## Post-Match #2 implementation
+
+| Phase | Implemented | Remaining review |
+| --- | --- | --- |
+| A · Planning and cues | Wave-based minimum, post-wave resets, same-screen straight cuts, death exit prompts and objective buffers | Confirm wave meeting, delayed jokes, safety and sound endings by ear and eye. |
+| B · Purchases | Short skips, animation fit, new potion icons and independent trinket recognition | Ignore stack increases. Check uncertain swaps, tied spend, sales and obscured icons. |
+| C · Calibration and audit | Per-match HUD samples, settings and catalogue checks, clickable review of omissions and joins on automatic and CSV plans | Verify champion, spells, patch and track identities. Audit results cannot establish intent. |
+| D · Regression and farming | Frame comparisons for both collections, grouped CS changes and tower review prompts | Draft labels need creator review. Measure generalisation on another champion before attempting exact cuts. |
 
 ## Status and baseline
 
@@ -15,7 +24,7 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 | Phases 1 and 2 on a full recording | Completed | Match #2 reached a rough cut and final MP4. See its local Usage.md for timings. |
 | Phase 3A — detection and protection | Implemented and tested | See validation below. |
 | Phase 3B — pacing and audio | Implemented and tested | Review prompts and conservative boundary protection. |
-| Phase 3C — precision gameplay editing | Deferred | Evaluate attack timing and contested waves first. |
+| Phase 3C — precision gameplay editing | Review assistance only | Evaluate attack timing and contested waves before expanding automation. |
 | Phase 3D — advanced interpretation | Deferred | Revisit after more match evidence. |
 
 “Approved for implementation” means the creator has requested that work. “Requires validation” means a specific claim still needs evidence. Move work to “implemented and tested” with the relevant revision, checks and limits.
@@ -46,7 +55,7 @@ Reuse existing analysis passes and caches where practical. Validate that the cro
 
 ## Phase 3C — precision gameplay editing
 
-The [post-Match #2 guidelines](League%20Editing%20Guidelines.md) now specify first-attack wave entry. Evaluate longer lead-ins for changes of activity in a future edit before fixing any timing. Phase 3C remains deferred. Manual review also covers objective audio, internal death-screen cuts and purchase exceptions. No new automation has been approved or validated here.
+The [post-Match #2 guidelines](League%20Editing%20Guidelines.md) now specify first-attack wave entry. Evaluate longer lead-ins for changes of activity in a future edit before fixing any timing. The initial implementation groups CS readings and labels reasons to hold a sequence. Tower contacts, exact killing hits and safety still need manual verification. The table below describes the longer-term scope.
 
 | Improvement | Expected reliability | Difficulty | Expected benefit | Initial behaviour |
 | --- | --- | --- | --- | --- |
@@ -74,7 +83,18 @@ The original planning estimates for individual detections on a consistent HUD we
 
 Expect the largest gains in finding fights without kills, ganks, escapes and farming sequences. Tower edits, purchases and death-screen continuity could also improve. The expected reduction in searching is greater than the expected reduction in final review time.
 
-## Independent validation after Match #2
+## Independent checks for the post-Match #2 update
+
+Each phase had a separate fresh tester. After correcting the missing Vayne check and import ordering, the final independent retest passed all 43 unit tests and Ruff. Both local SHA256SUMS manifests passed (15 and 37 files). All 21 draft cases mapped to valid excerpt frames. Results use cached full-match analysis unless labelled as a new render or launcher test.
+
+- **Planning.** Match #1 retained 21 ranges totalling 1,196.73 seconds, including the full 1340–1418 sequence. Match #2 retained 18 ranges totalling 1,255.89 seconds, including all 11 R and six Flash windows and the delayed line through 984.36. Controlled cases covered pre-wave resets, late reactions, internal death cuts, remote mandatory announcements, spawn exclusions, review of conditional events and manual sound ranges. Fresh recognition of unseen announcements and actual sound endings remain unverified.
+- **Purchases.** All 38 comparable major joins in the historical Match #2 CSVs matched the previous selection. Exact sides of the 241.1–262 skip confirmed Pickaxe. A one-second gap qualified. A 97-frame destination suppressed the effect and 98 frames allowed it. All three trinket templates matched controlled tiles. The recorded Stealth Ward matched and unclear cooldown tiles abstained. A 3,600-tile trinket pass took 0.222 seconds excluding decoding, broader cache writes and exact seeks. A short review render showed the slide and return, with the supplied cue measured at 0.12 seconds. Subjective listening and a real free swap remain to check.
+- **Audit.** The historical 23-shot cut stayed unchanged. Flags included the 403 and 944 sound risks, missed coverage and the Baron cue. Controlled omissions at both ends and internal gaps mapped to the expected edit positions. The tester identified a need for clearer catalogue provenance. The profile now supplies version, item count and path.
+- **Timelines.** Both cached plans met the draft rough-coverage checks. The historical final triggered all three farming and level errors. The first check missed the second death follow-up. A new final-only window at 1051.66–1053.68 caught it on fresh retest alongside 668.6–670.2. The six observed gains at 720.5–727.5 triggered continuous review because of possible pressure. Verify attack timing and any mic-only solutions against the source.
+
+**Isolated launcher.** On the 27-second Match #2 shop excerpt, cold and warm runs took 20.644 and 1.575 seconds. All seven analysis caches missed then hit, with identical plans. Three proxies had 54 frames each and the mic was within one frame of picture duration. The four-track profile showed 254 eligible catalogue entries for 16.24.1. A deliberately mismatched catalogue failed. Pacing off preserved shots and a manual CSV produced [0,186) and [1440,1614) with the hidden Pickaxe. A synthetic comparison rendered the same sequence with and without effects. The internal death-screen shots matched frame for frame. The return from death showed a pullback that settled before the end of the shot. These short tests cannot predict whole-match throughput or ChatGPT usage.
+
+## Earlier Phase 3A and 3B validation
 
 The first pass missed three gold readings in twelve samples, confused scoreboard and feed activity, timed a staged Q late and duplicated one death reaction. Splitting joined digits, checking portrait edges and badge colour, linking a recast countdown and merging duplicate death evidence resolved those cases. A second set exposed a conflicting CS digit template. Removing it and adding a template uniqueness test resolved both sets.
 

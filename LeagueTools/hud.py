@@ -111,7 +111,7 @@ def measure(path, offset):
         t = len(samples) / 2
         fields = kda_fields(frame) if t >= offset - 3 else None
         samples.append([health(frame), recall(frame), int(fields is not None)])
-        icons.append(frame[235:300, 441:542].copy())
+        icons.append(frame[235:300, 441:577].copy())
         if fields is None:
             continue
         if prev is None or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2))) > 22:
@@ -166,7 +166,7 @@ def extract(path, out, offset):
     for t, img in candidates:
         s = recognize(img, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ !")
         if re.search(
-            "turret|tower|dragon|drake|nash|baron|herald|inhib|atakhan|voidgrub",
+            "elder|soul|turret|tower|dragon|drake|nash|baron|herald|inhib|atakhan|void *grub",
             s,
             re.I,
         ):

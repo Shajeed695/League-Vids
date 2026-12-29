@@ -34,7 +34,11 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 | --- | --- |
 | game_zero | Recording time when the game clock reads 00:00. Usually estimated from multiple clock readings. |
 | start, end | Explicit boundaries. Default start is the first wave at 01:00 in game or seven seconds before detected early action. The ending estimate allows 5.5 seconds after the last readable KDA. Verify it. |
-| reaction_end | End of the reaction to the first completed recall or death. By default the opening stays continuous through at least two minutes of lane and nine seconds after that event, extended through the current speech phrase. Without a detected reset it stays continuous. |
+| wave_meet | Observed first wave meeting in source seconds. Defaults to game_zero + 60. Starts the two-minute minimum and excludes earlier resets. |
+| champion | Optional name for the calibration report. Verify the champion and the routine_r setting visually. |
+| trinkets | Set false to disable trinket swap selection. Regular items and potions remain eligible. |
+| cue_ranges | Additional original sound spans in source seconds, for example [[1558,1567]]. Verify the real sound ending by ear. |
+| reaction_end | End of the reaction to the first post-wave completed recall or death. By default the opening stays continuous through at least two minutes of lane and nine seconds after that event, extended through the current speech phrase. Without a detected reset it stays continuous. |
 | target | New plans default to 1200 seconds for review. Existing targets (including 900) remain in effect. Protected play takes priority. Aim for roughly 15 minutes after review. |
 | keep, skip | Lists of ranges such as [[310,360],[1330,1420]]. Use skip only for an explicit removal. It overrides automatic protection. Resolve overlaps with explicit keep decisions first. |
 | patch | Data Dragon version. Default 16.24.1. Select the patch matching the recording for accurate recipes. |
@@ -83,17 +87,25 @@ The overview, 960×540 battlefield proxy (field.avi) and lossless HUD share one 
 
 ## Gameplay and audio
 
-Follow the [editing guidelines](League%20Editing%20Guidelines.md) during manual review. The planner measures early protection from the selected opening, so check two full minutes from lane meeting separately. Review internal death-screen skips for unwanted effects. Announcement OCR cannot establish participation, related commentary or audio duration. Listen for both teams’ Baron kills and qualifying dragon and tower cues even in skipped footage.
+### Calibration and cut audit
 
-In LeagueTools/items.py the selector ignores gaps of three seconds or less and requires positive spend. Review hidden free swaps, potion stacks, control wards, tied purchases and short gaps individually. A missing automatic icon may need manual editing.
+Open **Review.html** after every plan, including manual CSV revisions. Confirm the three views of the HUD in calibration.jpg and the settings in calibration.json. Check the recorded champion, behaviour of R, D/F spells and audio roles manually. The profile counts detected casts, warns about possible Flash on another slot, checks for quiet transcription audio and reports the fraction of valid HUD samples showing items and trinkets. The loaded catalogue version must match the configured patch. Confirm that patch against the recording. Unknowns stay visible for review.
+
+The **Cut audit** section links to source playback. Use audit.json for the same checks in source seconds and edit seconds. For an omitted interval, the edit time points to the join. Inspect missing gameplay, partial R and Flash windows, early gaps, truncated speech, CS and level changes, transitions, possible missing purchases and cue windows. Review silent stretches of at least four seconds on track 2 even inside protected ranges. A quiet mic gives no evidence of safety. The duration reminder starts above 18 minutes and escalates above 20. Apply it to the final edit. The audit examines the plan before export. Continue running technical QC and watching the finished file.
+
+Farm review groups consecutive CS increases up to four seconds apart. Look for the first attack, uncredited minions and subsequent tower hits in the original. Rapid gains, early lane, pressure, R and overlapping speech prompt continuous review. Tower announcements trigger a separate check for local contact. No automatic micro-cuts.
+
+**Audio protection.** Detected Baron, Elder and Soul announcements get at least two seconds before and six after, within the gameplay bounds. Conditional objectives retain a conservative four-second tail, extended to six for nearby remarks or possible participation. Check camera context manually. Review mandatory cues even if OCR missed them. Use cue_ranges for the full audible span. A deliberate skip, explicit bounds or manual CSV can override it. The audit warns on uncovered ranges.
+
+**Purchase changes.** Any positive gap can qualify. The six regular slots retain recipe accounting. A separate tile checks Stealth Ward, Farsight and Oracle Lens. Require matching exact boundary frames and at least three supporting samples on each side. Unclear cooldowns may hide a swap. A hidden legendary wins, followed by components or boots by actual spend, then a free trinket swap and finally a newly visible potion. Ignore control wards alone, automatic refills and extra potion stacks. For fewer than 98 incoming frames, inspect the suppressed candidate in the audit and adjust the cut if appropriate. The supplied cue follows the displayed icon only.
 
 The default profile targets the tested 16:9, 60 fps League HUD with the minimap at bottom right, clock and KDA at top right, and inventory near bottom center. It rescales analysis to 1080p coordinates. Keep the combined audio first in OBS. Other HUD sizes, languages, champions with unusual resource displays, custom overlays and mid-match recordings can change detection. Check the plan when changing settings.
 
 - A twice-per-second HUD scan tracks health, score changes, channel progress and inventory. OCR reads announcements. Clock anchors convert source times to game time. Speech is grouped at pauses. Closely spaced engagements are merged. Picks leading into objectives can extend through the following recall.
 - Automatic boundaries expand to include 0.3 seconds before speech and a second after. Unpunctuated phrases separated by up to 3.5 seconds stay together. Exact opening and ending limits, explicit skips and manual rows take priority. Check Review.md for both sides of each join and nearby words, including skipped speech. Listen before removing trailing remarks.
 - Detected tower and objective announcements get surrounding footage. They may be across the map. Verify wave starts and last hits manually.
-- Only skips longer than three seconds with reset evidence can receive a half-second pullback or focus transition. A death must have a detected respawn and at least one second of skipped death time. A detected recall must finish during the gap or within 12 seconds before it, with at least one second remaining before the new shot. Verify these estimates. Incoming clips shorter than one second stay plain.
-- Purchase checks run independently of transitions. After a large cut, the editor compares recent inventory readings and the exact boundary frames. It suppresses visible purchases, slot moves and recently obscured cooldown icons.
+- Only skips longer than three seconds with reset evidence can receive a half-second pullback or focus transition. A death must have a detected respawn by the incoming frame and at least one second of skipped death time. A detected recall must finish during the gap or within 12 seconds before it, with at least one second remaining before the new shot. Verify these estimates. Incoming clips shorter than one second stay plain.
+- Purchase checks run independently of transitions. For a candidate change, the editor compares recent inventory readings and the exact boundary frames. It suppresses visible purchases, slot moves and recently obscured cooldown icons.
 - The editor estimates gold spent from recipes and owned components. Finished non-boot items with no further upgrade and a cost of at least 2,000 are treated as legendaries. This is an approximation. Undo, sales, free upgrades or patch differences can require review.
 - Only **Sound effects/shop.wav** is used as added audio. Supply the shop sound under that filename. With no file the pop-up stays silent and the report flags it. No music or other sound effects are added.
 
@@ -138,6 +150,16 @@ Keep the default combined mix for single-track recordings. For verified OBS stem
 ~~~
 
 Mute affects the mic alone. The example bridge replaces the mic over retained picture 300–302 with speech from 256–258. This lets a reaction continue across a jump or dialogue begin before the picture changes. Times are source seconds. Avoid overlapping bridges. Mutes apply to the destination after replacement. These are manual choices. The transcript describes the original source. Listen for context, repeated syllables, levels and synchronisation.
+
+## Regression timelines
+
+Use a full-match plan with original source frames. The example deliberately checks a historical edit with known problems. Omit --final when judging rough coverage.
+
+~~~powershell
+.\.league-env\Scripts\python.exe LeagueTools\regression.py 2 "Regression/Match #2/historical-plan.json" --final
+~~~
+
+The command verifies local fixture checksums and compares plan.json shots with the matching draft in LeagueTools/expectations.json. Times in the draft are source seconds converted to 60 fps frames. Results include original and excerpt-local frames and edit seconds. **covered** means the specified frame test passed. **review** means inspect a discrepancy. **manual** identifies checks requiring footage or audio. For example, --final checks unwanted reaction follow-ups against picture ranges, so verify any mic-only removal by ear. The checker never changes edits or promotes historical cuts into expected output.
 
 ## Local setup and tests
 

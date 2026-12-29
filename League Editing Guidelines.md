@@ -1,6 +1,6 @@
 ﻿# League of Legends editing guide
 
-**Goal** — Turn one roughly 30-minute OBS recording into a chronological YouTube episode around 15 minutes long. Allow up to **about 20 minutes for the rough cut** so the editor can judge more material in context. Treat this as a soft ceiling. Never pad a short game or remove a complete play, reaction or explanation just to meet a time limit. Let the player's voice carry the humor.
+**Goal** — Turn one roughly 30-minute OBS recording into a chronological YouTube episode around 15 minutes long. Allow up to **about 20 minutes for the rough cut** so the editor can judge more material in context. Treat this as a soft ceiling. Never pad a short game or remove a complete play, reaction or explanation just to meet a time limit. Prefer 12–16 minutes for the final. Shorter is fine. Accept 16–18 minutes, review downtime again at 18–20 and review thoroughly above 20. Let the player's voice carry the humor.
 
 ## What the reference does
 
@@ -21,8 +21,8 @@ These observations come from sampling [the supplied reference](References/bausff
 
 1. **Start when the first waves meet in lane**, normally around 01:00 in game. Verify the minions on screen because the recording may start well before the match. Skip loading, fountain commentary and teasers by default.
 2. **If action happens earlier**, start a few seconds before it begins. Include the positioning or call that sets it up. Continue into lane under the same early-game rules.
-3. **Protect at least two minutes from wave meeting**, usually through 03:00 in game. Earlier footage does not count toward these two minutes. Default to continuous footage. Most trims should remove only 1–2 seconds, with a few seconds at most. Avoid stacking small cuts to skip a longer stretch. Only make a large early cut if the creator explicitly requests it.
-4. **Wait for the first completed recall or first death, whichever happens first, and the end of the player's reaction** before allowing larger cuts. Both conditions must be met. Extend protection for a late reset or delayed reaction. A cancelled recall doesn't count. If a connected play is still unfolding, stay with it.
+3. **Protect at least two minutes from wave meeting**, usually through 03:00 in game. Earlier footage does not count toward these two minutes. Default to continuous footage. Most trims should remove only 1–2 seconds, with a few seconds at most. Avoid stacking small cuts to skip a longer stretch. Apply normal death-screen trims even here. Otherwise only make a large early cut if the creator explicitly requests it.
+4. **Wait for the first completed recall or first death, whichever happens first after the waves meet, and the end of the player's reaction** before allowing larger cuts. Both conditions must be met. Extend protection for a late reset or delayed reaction. A cancelled recall doesn't count. If a connected play is still unfolding, stay with it.
 
 ## Fights and larger cuts
 
@@ -42,7 +42,7 @@ These observations come from sampling [the supplied reference](References/bausff
 ## Death screens
 
 - Keep the first substantive reaction, then normally cut the rest of the death screen. One-word exclamations such as “What?” or “Really?” do not count as the reaction. If the pause from death or an exclamation to the reaction exceeds about three seconds, trim most of the pause. Preserve the timing of short pauses.
-- Stay with a major fight still unfolding after death until the outcome is clear. Preserve important commentary across a picture change if needed. If no reaction follows, leave enough time to register the death and skip the uneventful wait.
+- Stay with a major fight still unfolding after death until the outcome is clear. Preserve important commentary across a picture change if needed. If silent, leave roughly 1–1.5 seconds after death. For an isolated exclamation leave about a second after it. Keep a genuinely funny second reaction and skip repetitive complaints.
 - **Match #2, final edit 07:44 and 11:50.** Keep both “What?” beats through the remark about absurd damage. Leave before “I feel like…”. In the later example, keep “Really?” through “Vayne is a hilarious champion man”, then leave before the follow-up analysis.
 
 - When dispensable follow-up speech starts immediately after the first reaction, end the verified isolated mic after the last word and leave about 0.5–1 second of gameplay sound before the transition. With mixed audio find a clean boundary by ear. Preserve meaningful follow-ups and delayed punchlines.
@@ -55,7 +55,7 @@ These observations come from sampling [the supplied reference](References/bausff
 - **When uncertain, retain the passage for review.** Give the creator the source time range including the preceding setup and following response, the corresponding edit time, a short description of the words and gameplay, and the proposed cut. Ask about that passage specifically.
 - **Example from the Match #1 (Ambessa) test export at 05:07.** Listen to raw 10:40–10:53. After “I should never die there, but like…” there is a pause of nearly three seconds before the player explains how Zilean could have died. Keep both halves. A silent gap is not proof of an abandoned thought.
 
-- When entering mid-sentence, an unimportant fragment may be muted on the verified isolated mic until the next sentence. Keep game audio continuous. For meaningful speech, retain the whole thought. An L-cut can carry the outgoing mic over the next picture and its game audio. Check for overlapping or duplicated speech. If only combined audio exists, move the cut instead.
+- When entering mid-sentence, an unimportant fragment may be muted on the verified isolated mic until the next sentence. Keep game audio continuous. For meaningful speech, retain the whole thought. An L-cut can carry the outgoing mic over the next picture and its game audio. Trim unnecessary pauses and repetition where safe. Keep commentary accurate to the new picture. Never move predictions past their outcome or purchase plans past the purchase. Check for overlapping or duplicated speech. If only combined audio exists, move the cut instead.
 
 ## Uncontested farming, towers and objectives
 
@@ -64,13 +64,13 @@ These observations come from sampling [the supplied reference](References/bausff
 - Compare the supplied Baus reference at 02:30–02:38, 07:41–07:52, 08:40–08:45 and 10:59–11:09 for the rhythm of these cuts.
 
 - Use these timing guides at normal speed. Keep clears of roughly three seconds or less continuous. Group attacks about 0.75 seconds apart or closer. For individual finishing hits allow roughly 0.2–0.4 seconds before and 0.15–0.3 after, extending for a readable wind-up. Leave 0.75–1.25 seconds after the final minion, longer for important sound. Allow roughly 0.3–0.5 seconds before tower contact and 1–2 seconds after destruction. If it survives, show the last hit and departure. For camps and neutral objectives show the start and outcome, shortening repetitive waits.
-- Apply only after early protection. A visible opponent farming at a distance need not prevent trims. Keep zoning, baiting, gank setup and any pressure that changes decisions continuous. Preserve important explanations with an isolated mic L-cut or cut in speech gaps. Keep the picture continuous if necessary. Keep game sound with the picture.
+- Apply only after early protection. Keep ultimate clears intact. Avoid cuts saving only 0.2–0.3 seconds. Preserve cautious play against missing enemies and active dodges. A visible opponent farming at a distance need not prevent trims. Keep zoning, baiting, gank setup and any pressure that changes decisions continuous. Preserve important explanations with an isolated mic L-cut or cut in speech gaps. Keep the picture continuous if necessary. Keep game sound with the picture.
 
 ## Objective audio
 
-- **Always keep the complete Baron kill sound**, for either team, including off-camera kills without commentary.
-- **Keep dragon kill sounds and tower announcements** when any one condition holds — the player participates, the camera covers the objective, or the player remarks on it near the take. Check both before and after. A remote, unrelated announcement alone need not hold the cut.
-- Check skipped footage as well as joins. Listen from the onset through the audible tail and adjust the picture cut to preserve the original sound. Protect important cues even when the visual event has ended. Never rely on a banner or a fixed buffer to mark the end.
+- **Always keep the complete Baron, Elder Dragon and Dragon Soul sounds**, for either team, including off-camera kills without commentary.
+- **Keep regular dragon, tower, Rift Herald, Void Grub and inhibitor cues** when any one condition holds — the player participates, the camera covers the objective, or the player remarks on it near the take. Check both before and after. A remote, unrelated announcement alone need not hold the cut.
+- During empty travel, cut in just before the cue, retain the original picture through the sound and cut away afterward. Check skipped footage as well as joins. Listen from the onset through the audible tail and adjust the picture cut to preserve the original sound. Protect important cues even when the visual event has ended. Never rely on a banner or a fixed buffer to mark the end.
 
 ## Transitions
 
@@ -79,12 +79,12 @@ These observations come from sampling [the supplied reference](References/bausff
 
 ## Purchase pop-ups across cuts
 
-Compare the last retained frame before each major cut or shorter cut hiding a significant shop change with the first frame after it. Review the skipped shop footage. **Only genuine inventory changes hidden by the cut qualify, including free trinket swaps.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, centred over the inventory panel. Follow the reference at 01:48. Use a rounded icon with a thin white border about 84% as wide as the panel. Slide it up from behind the HUD, hold still, then slide down behind the same edge. Keep the slots readable throughout. Sync the supplied shop purchase sound to the icon's appearance.
+Compare the last retained frame before each cut regardless of gap length with the first frame after it. Review the skipped shop footage. **Only genuine inventory changes hidden by the cut qualify, including free trinket swaps.** If the audience saw the purchase during a reaction, omit both the pop-up and the sound for that item. If a second item was bought during the skip, consider only that new purchase. Ignore cooldown overlays and slot moves. When gameplay resumes, briefly pop **one item icon** above the inventory, centred over the inventory panel. Follow the reference at 01:48. Use a rounded icon with a thin white border about 84% as wide as the panel. Slide it up from behind the HUD, hold still, then slide down behind the same edge. Keep the slots readable throughout. Sync the supplied shop purchase sound to the icon's appearance.
 
 1. A newly completed **legendary item** always wins over components, even if its combine cost was lower. Examples include Trinity Force and Voltaic Cyclosword. Between two completed legendaries prefer higher spend this visit.
 2. If no legendary was completed, show the component or boots that cost the most **during this shop visit**. Compare the actual gold paid for each purchase after crediting parts already owned. Check the shop or gold changes in the recording. Ignore full catalogue prices, prior spending, slot moves and undone purchases.
 3. Show boots alone. On equal component spend favour the more significant build component. Flag a genuine tie for review.
-4. **Show potion-only purchases and free trinket swaps** using the same icon animation and supplied sound. Check stack increases and the actual new trinket. Ignore cooldown changes and automatic refills. Control wards alone get no icon. For a mixed visit keep the single-icon priority above. Flag an ambiguous potion versus trinket choice.
+4. **Show potion-only purchases and free trinket swaps** using the same icon animation and supplied sound. Check the new potion icon or actual new trinket. Ignore increases to existing potion stacks for now. Ignore cooldown changes and automatic refills. Control wards alone get no icon. For a mixed visit keep the single-icon priority above. After legendaries and components or boots, prioritise a trinket swap over potions. Show one potion icon for a new stack of multiple potions or potions plus a control ward. Allow the animation to finish before the next cut.
 
 | Before and after the cut | Show | Reason |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ When rules compete, prioritise in descending order — specific creator instruct
 
 ## Delivery check
 
-- [ ] Audit all Baron kills and qualifying dragon and tower cues by ear. Verify hidden potion and trinket changes, including short gaps. Check that internal death-screen cuts stay plain.
+- [ ] Audit all mandatory and conditional objective cues by ear. Verify hidden potion and trinket changes, including short gaps. Check that internal death-screen cuts stay plain.
 
 - [ ] Review every silent walk and post-fight wait for a shorter cut. Verify safety before jumping to a delayed remark. Check the first substantive death reaction and any continuing fight.
 - [ ] Verify wave entry, each remaining last hit, tower contact and the sound after the final kill at normal speed. Listen across mic mutes and L-cuts.

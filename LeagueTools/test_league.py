@@ -49,7 +49,7 @@ class Purchases(unittest.TestCase):
     def test_slot_moves_and_cooldown(self):
         self.assertIsNone(choose([["B", "T"]] * 10 + [["T", "B"]] * 20, 5, 10, CAT))
         self.assertIsNone(choose([["H"]] * 10 + [[]] * 10 + [["H"]] * 20, 10, 16, CAT))
-        self.assertIsNone(choose([["B"]] * 10 + [["H"]] * 20, 5, 7, CAT))
+        self.assertEqual(choose([["B"]] * 10 + [["H"]] * 20, 5, 7, CAT)["id"], "H")
 
 
 class Events(unittest.TestCase):

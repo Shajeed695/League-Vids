@@ -10,9 +10,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from audit import audit, calibration, save_checks
 from gameplay import DIGITS, interpret, purchase_check, scan
 from hud import ROOT, extract, proxy
-from items import DEFAULT_PATCH, choose, inventories, load_catalog
+from items import DEFAULT_PATCH, choose, inventories, load_catalog, trinket_ids
 from matches import edit_dir
 from pacing import suggestions
 from pipeline import code, decisions, stage, version, write
@@ -34,10 +35,10 @@ def exact_slots(cap, frame):
     ok, img = cap.read()
     if not ok:
         raise ValueError(f"Cannot read inventory at {frame}")
-    return cv2.resize(img, (1920, 1080))[983:1048, 1081:1182]
+    return cv2.resize(img, (1920, 1080))[983:1048, 1081:1217]
 
 
-def assemble(src, cuts, catalog, rows, duration, events=()):
+def assemble(src, cuts, catalog, rows, duration, events=(), trinkets=None):
     cap = cv2.VideoCapture(str(src))
     shots = []
     prev = None
@@ -49,11 +50,24 @@ def assemble(src, cuts, catalog, rows, duration, events=()):
                 raise ValueError(f"Invalid interval {a}, {b}")
             major = prev is not None and first - prev > 180
             item = None
-            if major and choose(rows, prev / 60, first / 60, catalog):
-                edges = inventories(
-                    [exact_slots(cap, prev - 1), exact_slots(cap, first)], catalog
+            candidate = None
+            if (
+                prev is not None
+                and first > prev
+                and choose(rows, prev / 60, first / 60, catalog, trinkets=trinkets)
+            ):
+                tiles = [exact_slots(cap, prev - 1), exact_slots(cap, first)]
+                candidate = choose(
+                    rows,
+                    prev / 60,
+                    first / 60,
+                    catalog,
+                    inventories(tiles, catalog),
+                    trinkets,
+                    trinket_ids(tiles, catalog),
                 )
-                item = choose(rows, prev / 60, first / 60, catalog, edges)
+                if last - first >= 98:
+                    item = candidate
             reset = reset_skip(prev / 60, first / 60, events) if major else None
             move = next(moves) if reset and last - first >= 60 else None
             shots.append(
@@ -61,6 +75,7 @@ def assemble(src, cuts, catalog, rows, duration, events=()):
                     frames=[first, last],
                     major=major,
                     item=item,
+                    purchase_candidate=candidate,
                     reset=reset,
                     transition=move,
                 )
@@ -206,7 +221,8 @@ def main():
         parser.error("--joins needs --mode draft or --mode review and an export")
     src = args.source.resolve()
     out, digest = edit_dir(src, ROOT)
-    info = next(s for s in probe(src) if s["codec_type"] == "video")
+    streams = probe(src)
+    info = next(s for s in streams if s["codec_type"] == "video")
     if Fraction(info["r_frame_rate"]) != 60 or info["width"] * 9 != info["height"] * 16:
         raise ValueError("This HUD profile needs a 16:9 60 fps recording.")
     duration = float(info["duration"])
@@ -214,6 +230,9 @@ def main():
     if not settings.exists():
         config = dict(
             game_zero=None,
+            wave_meet=None,
+            champion=None,
+            cue_ranges=[],
             start=None,
             end=None,
             reaction_end=None,
@@ -226,6 +245,8 @@ def main():
         settings.write_text(json.dumps(config, indent=2))
     cfg = read(settings)
     cfg, choices = decisions(out, cfg, duration)
+    patch = cfg.get("patch", DEFAULT_PATCH)
+    catalog = load_catalog(patch)
     zero = cfg.get("game_zero")
     if zero is None:
         zero = game_zero(read(out / "clock.json"))
@@ -270,8 +291,12 @@ def main():
         protected = []
     else:
         cuts, protected = plan(cfg, events, speech, signals, zero, end)
-    catalog = load_catalog(cfg.get("patch", DEFAULT_PATCH))
-    patch = cfg.get("patch", DEFAULT_PATCH)
+
+    def inventory_pass():
+        slots = np.load(out / "slots.npy", mmap_mode="r")
+        write(out / "inventory.json", inventories(slots, catalog))
+        write(out / "trinkets.json", trinket_ids(slots, catalog))
+
     stage(
         out,
         "inventory",
@@ -281,13 +306,29 @@ def main():
             patch,
             version(ROOT / "Models/items" / patch),
         ],
-        ["inventory.json"],
-        lambda: write(
-            out / "inventory.json", inventories(np.load(out / "slots.npy"), catalog)
-        ),
+        ["inventory.json", "trinkets.json"],
+        inventory_pass,
     )
     rows = read(out / "inventory.json")
-    shots = assemble(src, cuts, catalog, rows, duration, events)
+    trinkets = read(out / "trinkets.json")
+    track = optional(out / "speech_track.json", 1)
+    profile = calibration(
+        streams, cfg, samples, rows, trinkets, events, signals, track, patch
+    )
+    profile["catalogue"] = dict(
+        version=patch, items=len(catalog), path=f"Models/items/{patch}/item.json"
+    )
+    if not cfg.get("trinkets", True):
+        trinkets = None
+    shots = assemble(
+        src,
+        cuts,
+        catalog,
+        rows,
+        duration,
+        events,
+        trinkets,
+    )
     for prior, shot in zip(shots, shots[1:]):
         if gameplay and shot["item"]:
             shot["gold_check"] = purchase_check(
@@ -302,6 +343,7 @@ def main():
             for r in choices
         ):
             shot["item"] = None
+            shot["purchase_suppressed"] = True
     sound = ROOT / "Sound effects" / "shop.wav"
     if not sound.is_file():
         sound = None
@@ -322,6 +364,14 @@ def main():
         else []
     )
     write(out / "pacing.json", prompts)
+    save_checks(
+        out,
+        profile,
+        audit(
+            shots, events, speech, signals, track, cfg, zero, rows, catalog, trinkets
+        ),
+        samples,
+    )
     from review import package
 
     package(

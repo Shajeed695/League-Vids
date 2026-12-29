@@ -89,13 +89,17 @@ def detect(samples, counters, zero):
         if re.search("spawn|summon", s, re.I):
             continue
         found = re.search(
-            "turret|tower|dragon|drake|nash|baron|herald|inhib|atakhan|voidgrub",
+            "elder|soul|turret|tower|dragon|drake|nash|baron|herald|inhib|atakhan|void *grub",
             s,
             re.I,
         )
         if not found:
             continue
-        kind = found[0].lower()
+        kind = found[0].lower().replace(" ", "")
+        if "soul" in s.lower():
+            kind = "soul"
+        elif "elder" in s.lower():
+            kind = "elder"
         if kind == "nash":
             kind = "baron"
         if not any(k == kind and abs(u - t) < 8 for u, k, _ in events):
@@ -168,14 +172,17 @@ def reset_skip(left, right, events):
     """Require evidence at the outgoing boundary or inside the gap."""
     if right - left <= 3:
         return None
+    states = [(t, k) for t, k, _ in events if t <= right and k in ("death", "respawn")]
+    if states and max(states)[1] == "death":
+        return None
     death = None
-    for t, kind, _ in events:
+    for t, kind, _ in sorted(events):
         if kind == "death":
             death = t
         elif kind == "respawn":
             if (
                 death is not None
-                and death <= left
+                and death <= left < t <= right
                 and t - death <= 80
                 and min(t, right) - left >= 1
             ):
@@ -190,6 +197,65 @@ def reset_skip(left, right, events):
     return None
 
 
+MANDATORY = {"baron", "elder", "soul"}
+CONDITIONAL = {
+    "turret",
+    "tower",
+    "inhib",
+    "dragon",
+    "drake",
+    "herald",
+    "atakhan",
+    "voidgrub",
+}
+
+
+def cues(events, speech, cfg):
+    """Conservative review windows. A missed banner can be marked by ear."""
+    aliases = {
+        "dragon": "drag|drake",
+        "drake": "drag|drake",
+        "tower": "tower|turret",
+        "turret": "tower|turret",
+        "voidgrub": "grub",
+    }
+    for t, kind, _ in events:
+        if kind not in MANDATORY | CONDITIONAL:
+            continue
+        mentioned = any(
+            a <= t + 6 and b >= t - 6 and re.search(aliases.get(kind, kind), text, re.I)
+            for a, b, text in speech
+        )
+        nearby = any(
+            abs(u - t) <= 6 and k in {"assist", "kill", "trade", "damage", "R"}
+            for u, k, _ in events
+        )
+        reason = (
+            "mandatory"
+            if kind in MANDATORY
+            else "remark"
+            if mentioned
+            else "possible participation"
+            if nearby
+            else "verify camera or involvement"
+        )
+        # Keep uncertain camera context in the rough cut. Review the actual sound ending.
+        yield (
+            max(0, t - 2),
+            t + (6 if kind in MANDATORY or mentioned or nearby else 4),
+            kind,
+            reason,
+        )
+    for a, b in cfg.get("cue_ranges", []):
+        if not 0 <= a < b:
+            raise ValueError("Invalid cue_ranges interval")
+        yield a, b, "manual", "confirmed"
+
+
+def lane_start(cfg, zero):
+    return cfg.get("wave_meet") if cfg.get("wave_meet") is not None else zero + 60
+
+
 def plan(cfg, events, speech, signals, zero, end):
     fights = {"kill", "death", "assist", "damage", "trade", "R", "flash", "summoner"}
     coverage = {
@@ -199,17 +265,20 @@ def plan(cfg, events, speech, signals, zero, end):
         "flash": (10, 8),
         "summoner": (8, 6),
     }
-    resets_at = [t for t, k, _ in events if k in ("death", "recall") and t >= zero]
+    lane = lane_start(cfg, zero)
+    resets_at = sorted(
+        t for t, k, _ in events if k in ("death", "recall") and t >= lane
+    )
     start = cfg.get("start")
     if start is None:
         start = max(
             0,
             min(
-                [zero + 60]
+                [lane]
                 + [
                     t - coverage.get(k, (7, 5))[0]
                     for t, k, _ in events
-                    if k in fights and zero <= t < zero + 60
+                    if k in fights and zero <= t < lane
                 ]
             ),
         )
@@ -229,9 +298,10 @@ def plan(cfg, events, speech, signals, zero, end):
     safe = cfg.get("reaction_end") or finish(first + 9)
     if safe < first:
         raise ValueError("reaction_end must follow the first reset")
-    protect = [[start, max(safe, min(start + 120, end))], [end - 16, end]] + cfg.get(
+    protect = [[start, max(safe, min(lane + 120, end))], [end - 16, end]] + cfg.get(
         "keep", []
     )
+    protect.extend([a, b] for a, b, _, _ in cues(events, speech, cfg))
     active = []
     for t, k, _ in events:
         if t < start or t > end:
@@ -265,7 +335,16 @@ def plan(cfg, events, speech, signals, zero, end):
                         active.append([t, u + 4])
         elif k in ("turret", "tower", "inhib"):
             active.append([t - 7, t + 4])
-        elif k in ("baron", "dragon", "drake", "herald", "atakhan", "voidgrub"):
+        elif k in (
+            "baron",
+            "elder",
+            "soul",
+            "dragon",
+            "drake",
+            "herald",
+            "atakhan",
+            "voidgrub",
+        ):
             # Follow a pick into the pit and stay until the resulting recall.
             kills = [
                 u for u, j, _ in events if j in ("kill", "assist") and 0 < t - u < 48
@@ -305,7 +384,9 @@ def plan(cfg, events, speech, signals, zero, end):
                 for t, kind, _ in events
             ):
                 score += 0.5
-            extras.append((score, a, stop))
+            # Spare budget should not buy back empty death screens.
+            if not previous or previous[-1] != "death" or talk:
+                extras.append((score, a, stop))
             a = stop
     for _, a, b in sorted(extras, reverse=True):
         candidate = merge(chosen + pad_cuts([(a, b)], windows, start, end), 3)

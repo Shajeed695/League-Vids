@@ -155,6 +155,18 @@ def suggestions(
                     + text,
                 )
                 break
+            else:
+                # No complete line detected. Silence and safety still need listening.
+                leave = cursor + (1 if cursor > t else 1.5)
+                if ongoing:
+                    add("ongoing fight", t, stop, "Stay until the outcome is clear.")
+                elif leave < stop:
+                    add(
+                        "death exit",
+                        leave,
+                        stop,
+                        "Check for missed or late reactions and ongoing play before trimming. Applies in early lane too.",
+                    )
         if k in ("kill", "assist"):
             remark = next(
                 ((x, y, text) for x, y, text in speech if t < x < t + 24), None
@@ -197,7 +209,13 @@ def suggestions(
                             "travel",
                             run + 1,
                             t - 1,
-                            "Silent motion. Verify destination, threats and farm before a straight cut.",
+                            "Silent motion. "
+                            + (
+                                "Usually shorten. "
+                                if t - run <= 8
+                                else "Prioritise shortening. "
+                            )
+                            + "Verify destination, threats and farm before a straight cut.",
                         )
                     run = None
     return sorted(result, key=lambda r: r["start"])

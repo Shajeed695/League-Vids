@@ -113,7 +113,7 @@ Protection and transition choice remain independent. A death or recall does not 
 
 ## 5. Suggest farming trims without applying them
 
-**Phase 3C proposal.** Combine CS, gold, ability use, health, enemy presence, nearby towers and commentary. Review candidate trims only after early-lane protection ends. Give short clears continuous coverage. The proposed **three-second** fast-clear threshold is a trial value for the creator’s “couple of seconds” preference.
+**Original Phase 3C proposal, superseded by sections 8–10 for timing.** Combine CS, gold, ability use, health, enemy presence, nearby towers and commentary. Review candidate trims only after early-lane protection ends. Give short clears continuous coverage. The proposed **three-second** fast-clear threshold is a trial value for the creator’s “couple of seconds” preference.
 
 For a longer quiet push, show the approach, first hits, last minions, move onto tower, first tower hits and result. If the tower survives, keep the player's final hit and departure. Use the same rhythm for camps and neutral objectives. Suggest straight cuts in repetitive middles only.
 
@@ -147,4 +147,16 @@ Validate different champions, HUD scales, spell haste, colour settings and late-
 
 The creator accepted the editorial review with revisions recorded in the [guidelines](League%20Editing%20Guidelines.md). The earlier 0.5–1 second wave lead gave routine approaches too much time. Start on the attack. A change of activity may need more context, pending review of the next edit. A hidden trinket swap or potion-only purchase communicates an inventory change even without major spending. Both qualify, while control wards alone remain excluded.
 
-The full Baron sound conveys a match-wide result regardless of camera or team. For dragon and tower cues, participation, camera coverage or a nearby remark connects the result to the episode. Check the real audio tail. These editorial decisions leave detector behaviour and deferred development unchanged.
+The full Baron sound conveys a match-wide result regardless of camera or team. For dragon and tower cues, participation, camera coverage or a nearby remark connects the result to the episode. Check the real audio tail. The follow-up extends mandatory protection to Elder and Soul and conditional protection to Herald, Grubs and inhibitors. The guidelines govern the full list.
+
+## 9. Purchase fallback cost and safety
+
+The creator values existing purchase accuracy above potion and trinket automation. Reuse six-slot readings for newly visible potions. Evaluate trinkets separately at likely shop joins. The creator deferred increases in existing potion stacks. No quantity OCR. Require evidence of a genuine hidden change. Skip uncertain extras and flag them for review. Compare regular icon identity, timing, sound and suppression with the baseline on unchanged eligible cuts. Test cooldowns, refills, visible purchases and mixed visits. The trinket comparison uses a separate sample vector from the same twice-per-second HUD pass. A visible change needs three votes per side and matching exact frames. A receiving shot shorter than 98 frames cannot finish the 1.62-second animation, so suppress the pair and flag the candidate.
+
+## 10. Separating planning, audit and editorial judgement
+
+An early invade can move the opening without moving the start of lane. Count the two-minute minimum and first reset from wave meeting. Keep ambiguous early reactions for review. Silent and exclamation-only deaths have advisory exit times even during early protection. A return to the same death screen stays plain. Requiring a detected respawn by the incoming frame favours a missed effect over an inappropriate transition.
+
+The audit rechecks selected frames, including CSV plans that bypass automatic protection. It flags silent sections inside protected footage separately from proposed travel cuts. A confirmed objective sound may exceed the estimated banner window. Preserve the source interval with cue_ranges and inspect overrides. Keep uncertain remote cues in the rough cut. Sound recognition from the waveform and automatic camera interpretation remain open research.
+
+CS and announcements are anchors for human review. Grouping reduces searching without authorising cuts between observations. The comparison tool converts draft seconds to source frames and reports local offsets. A missing required range is actionable even if the export passes technical QC. A complete range still needs listening for speech and effects. Use the approved editorial rules to assess examples, never the flawed historical cut itself.
