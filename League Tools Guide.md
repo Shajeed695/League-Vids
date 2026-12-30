@@ -91,7 +91,9 @@ The standard HUD layout lives in [hud_geometry.py](LeagueTools/hud_geometry.py).
 
 ### Calibration and cut audit
 
-The current profile expects 16:9 at 60 fps. Normalising the picture to 1920 × 1080 does not compensate for HUD scale changes or overlays. Check the scoreboard, health, spells, inventory and announcements separately. A zero health reading can still indicate an unreadable bar. Inspect source frames before accepting a death, respawn or missing fight.
+The current profile expects 16:9 at 60 fps. Normalising the picture to 1920 × 1080 does not compensate for HUD scale changes or overlays. Check the scoreboard, health, spells, inventory and announcements separately.
+
+New **samples.json** rows use a positive fraction for readable health, `0` for a detected empty bar with a visible zero label and `null` for unreadable health. **calibration.json** counts unknown gameplay samples in `unknown_health_samples`. Review.html shows the first occurrence and flags cuts with unreadable health on either side. Inspect the source for missed damage, deaths or respawns. Older files keep their original numeric values. Only fresh HUD measurement can reassess an old zero. The normal launcher invalidates old HUD analysis automatically.
 
 When KDA is hidden, the tools look for at least two bottom HUD signals among positive health, a recognised positive level and readable gold (including zero). Review.html flags the first fallback time and how many samples relied on it. **calibration.json** separates `kda_fraction` from `gameplay_fraction`. At least 35% of samples must show KDA or enough bottom HUD evidence. Review the game ending if the last supported sample changed. Hidden score changes may still be missed or appear late. If the clock is also hidden, set `game_zero` from the recording. See [region validity](Design%20Decisions.md#19-independent-hud-region-validity).
 

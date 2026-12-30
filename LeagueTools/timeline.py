@@ -21,7 +21,7 @@ from pacing import suggestions
 from pipeline import code, decisions, detector_key, stage, version, write
 from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
-from regions import in_game
+from regions import observations
 from render import export, probe
 
 
@@ -215,7 +215,7 @@ def join_preview(shots, indices):
 
 
 def gameplay_end(samples, duration, override=None):
-    valid = [i for i, sample in enumerate(samples) if in_game(sample)]
+    valid = [i for i, sample in enumerate(observations(samples)) if sample.in_game]
     if not valid or len(valid) < len(samples) * HUD.min_gameplay_fraction:
         raise ValueError(
             "HUD profile mismatch. Verify HUD scale, KDA and bottom HUD visibility."
@@ -284,7 +284,7 @@ def main():
         ["samples.json", "slots.npy", "counters.json"],
         lambda: extract(hud_path, out, zero),
     )
-    samples = read(out / "samples.json")
+    samples = observations(read(out / "samples.json"))
     speech = read(out / "speech.json")
     if abs(len(samples) / STANDARD.sample_rate - duration) > 1:
         raise ValueError("Incomplete HUD scan")

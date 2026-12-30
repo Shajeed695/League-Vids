@@ -9,7 +9,7 @@ from hud_geometry import STANDARD
 from items import choose
 from pipeline import write
 from planner import cues, lane_start, reset_skip, speech_windows
-from regions import in_game
+from regions import observations
 
 
 def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, patch):
@@ -19,8 +19,10 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         for s in streams
         if s["codec_type"] == "audio"
     ]
-    valid = [i for i, s in enumerate(samples) if in_game(s)]
-    kda_count = sum(bool(s[2]) for s in samples)
+    samples = observations(samples)
+    valid = [i for i, s in enumerate(samples) if s.in_game]
+    unknown = [i for i in valid if samples[i].health is None]
+    kda_count = sum(s.kda for s in samples)
     fallback = len(valid) - kda_count
 
     def fraction(data):
@@ -29,8 +31,13 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         )
 
     checks = []
+    if unknown:
+        checks.append(
+            f"Unreadable health in {len(unknown)} gameplay samples, first at "
+            f"{unknown[0] / STANDARD.sample_rate}s. Check damage, deaths and respawns."
+        )
     if fallback:
-        first = next(i for i in valid if not samples[i][2])
+        first = next(i for i in valid if not samples[i].kda)
         checks.append(
             f"Bottom HUD supported {fallback} samples without KDA, first at "
             f"{first / STANDARD.sample_rate}s. Verify missed scores and the game ending."
@@ -76,6 +83,7 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         kda_fraction=round(kda_count / max(len(samples), 1), 3),
         gameplay_fraction=round(len(valid) / max(len(samples), 1), 3),
         bottom_hud_fallback_samples=fallback,
+        unknown_health_samples=len(unknown),
         inventory_fraction=fraction(rows),
         trinket_fraction=fraction(trinkets),
         checks=checks,
@@ -96,7 +104,7 @@ def calibration_tile(frame, geometry=STANDARD):
 
 
 def hud_sheet(out, samples, geometry=STANDARD):
-    valid = [i for i, r in enumerate(samples) if in_game(r) and r[0] > 0]
+    valid = [i for i, r in enumerate(observations(samples)) if r.in_game and r.alive]
     if not valid:
         return False
     cap = cv2.VideoCapture(str(out / "hud.mkv"))

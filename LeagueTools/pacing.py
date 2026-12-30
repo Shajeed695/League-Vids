@@ -4,7 +4,7 @@ import re
 from math import ceil
 
 from planner import merge, speech_windows
-from regions import in_game
+from regions import observations
 
 FIGHT = {
     "kill",
@@ -40,6 +40,7 @@ def suggestions(
     verified=False,
     manual=False,
 ):
+    samples = observations(samples)
     result = []
     clips = [(s["frames"][0] / 60, s["frames"][1] / 60) for s in shots]
     windows = speech_windows(speech)
@@ -194,9 +195,9 @@ def suggestions(
                 t = i / 2
                 if (
                     i < min(int(b * 2), len(signals), len(samples))
-                    and samples[i][0] > 0
-                    and in_game(samples[i])
-                    and not samples[i][1]
+                    and samples[i].alive
+                    and samples[i].in_game
+                    and not samples[i].recall
                     and signals[i][2] < 40
                     and 3 < signals[i][0] < 45
                     and not signals[i][3]

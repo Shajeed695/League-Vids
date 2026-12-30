@@ -12,7 +12,7 @@ For development tasks, read the [Development Roadmap](Development%20Roadmap.md) 
 
 Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
-**Engineering handoff** — Phase A centralises geometry in `LeagueTools/hud_geometry.py` and detector defaults in `LeagueTools/detectors.py`. [Region validity](Design%20Decisions.md#19-independent-hud-region-validity) separates KDA visibility from gameplay evidence. Use `regions.in_game` for gameplay support and sample index 2 for actual KDA visibility. Unknown health and typed observations remain proposals. Preserve video-only editing and keep future telemetry private. No further detector changes, live collection or new match edit are authorised by this handoff.
+**Engineering handoff** — Phase A centralises geometry in `LeagueTools/hud_geometry.py` and detector defaults in `LeagueTools/detectors.py`. Use [typed HUD observations](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) from `regions.observations`. Check `.in_game` for gameplay support, `.kda` for score visibility and `.health is None` for unreadable health. Never treat unknown as zero. Preserve video-only editing and keep future telemetry private. No further detector changes, live collection or new match edit are authorised by this handoff.
 
 ## Working environment
 

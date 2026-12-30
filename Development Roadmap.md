@@ -1,6 +1,6 @@
 # Development roadmap
 
-**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults) and [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity). Typed observations and an unknown health state remain proposed. Live API behaviour remains unverified.
+**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity) and [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health). Video-only benchmarks remain proposed. Live API behaviour remains unverified.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -8,11 +8,11 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 
 ## Recommended development order
 
-These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Approval covers the first two Phase A changes. The remaining work requires separate approval.
+These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Approval covers the first three Phase A changes. The remaining work requires separate approval.
 
 | Order | Work | Decision or evidence needed to proceed |
 | --- | --- | --- |
-| A · Foundations | Shared geometry, detector configuration and independent region validity implemented. Typed observations, an unknown health state and video-only benchmarks remain proposed. | Distinguish unreadable health from actual death. Preserve existing decisions on readable frames. |
+| A · Foundations | Shared geometry, detector configuration, independent region validity and typed HUD observations with unknown health implemented. Video-only benchmarks remain proposed. | Establish baseline accuracy, timing and resource use on labelled recordings. |
 | B · Optional recorder | Once approved, inspect live payloads, record minimal local observations, associate recordings, synchronise clocks and compare results. Can overlap A. | Measure timing error, missing samples, CPU, memory and OBS frame loss. Comparison mode must leave edits unchanged. |
 | C · Validation and combined detection | Collect varied footage, calibrate thresholds, test more layouts and reconcile conflicting evidence. | Compare video-only, telemetry-only where possible and combined results against independent labels. Enable assistance only for proven signals with a video-only fallback. |
 | D · Precision and maintainability | Investigate selective high-frequency analysis, farming suggestions, per-shot explanations, versioned rendering plans, refactoring, selective replays and captions. | Compare against approved examples and verify saved-plan render parity. Automatic Phase 3C cuts and advanced Phase 3D interpretation remain deferred. |
@@ -41,6 +41,14 @@ Independent comparison against `0bbe228` used both checksum-verified collections
 The tester masked KDA alone and then the full scoreboard strip on copies of the 647 HUD samples. Both variants retained gameplay support on all 647 samples, preserved inventory pixels and produced no KDA readings. Visible CS events survived the first mask. The second mask produced no invented CS. The non-CS gameplay events matched in both comparisons on the sample sequence. These excerpts are discontinuous, so event parity on that sequence does not establish event accuracy in a full match.
 
 All 58 unit tests, Ruff and the public path check passed. Tests included the 35% boundary, explicit end override, calibration warnings and rejection of blank, uniform and health-only screens. The two-anchor default still needs validation on other champions, real menus and overlays. No fresh full-match extraction, real match render or audiovisual review was performed.
+
+### Phase A typed HUD observations and unknown health
+
+Independent comparison against `f231249` used both checksum-verified regression collections. Replaying the legacy arrays preserved all events, protected intervals and plan boundaries on both matches. All 647 Match #2 fixture frames retained their health readings (514 positive and 133 zero), including with KDA masked. The digit and spell readings, inventory bytes and KDA candidate images also matched.
+
+Fresh measurement of the existing Match #2 full HUD proxy changed 17 of 3,337 health readings from zero to unknown. The sole change during supported gameplay was at 221 s. The other 16 were at 1,660.5–1,668 s after the last readable KDA. The recomputed events and plan matched with the new readings and cached supporting inputs. This check reused the proxy and existing OCR. No new match edit or full audiovisual review was performed.
+
+All ten sustained death intervals and their health-based death and respawn times matched, including the red animation at 1,045 s. All 65 unit tests, Ruff and the public path check passed. The 27 independent checks covered legacy and malformed samples, hidden KDA, blank and covered strips, damage history, cast and recall evidence, calibration counts and join review with missing health. A partial obstruction can still leave a plausible short fill at the left edge. The detector retains the existing first-segment measurement in that case. Check additional HUD styles and real overlays before generalising.
 
 ### Remaining audit work
 

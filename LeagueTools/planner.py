@@ -6,7 +6,7 @@ from statistics import median
 import numpy as np
 from detectors import EVENT
 from hud_geometry import STANDARD
-from regions import in_game
+from regions import observations
 
 
 def game_zero(clock):
@@ -30,24 +30,32 @@ def game_zero(clock):
 def resets(samples):
     # Fit the normal eight-second or Baron four-second countdown, tolerating
     # occlusion by the shop. A cancelled channel should not unlock big cuts.
+    samples = observations(samples)
     result = []
     for i, sample in enumerate(samples):
-        fill = sample[1]
-        if fill < EVENT.recall_start:
+        fill = sample.recall
+        if fill < EVENT.recall_start or sample.health is None:
             continue
         for seconds in EVENT.recall_seconds:
             end = i + round(STANDARD.sample_rate * seconds * fill)
             points = [
-                (j, x[1])
+                (j, x.recall)
                 for j, x in enumerate(samples[i:end], i)
-                if x[1]
-                and abs(x[1] - (end - j) / (seconds * STANDARD.sample_rate))
+                if x.recall
+                and abs(x.recall - (end - j) / (seconds * STANDARD.sample_rate))
                 < EVENT.recall_tolerance
             ]
             if len(points) < EVENT.recall_samples or points[-1][1] > EVENT.recall_tail:
                 continue
-            regen = max([x[0] for x in samples[end : end + EVENT.regen_samples]] or [0])
-            if regen < EVENT.regen_min or regen + EVENT.regen_tolerance < samples[i][0]:
+            regen = max(
+                (
+                    x.health
+                    for x in samples[end : end + EVENT.regen_samples]
+                    if x.health is not None
+                ),
+                default=0,
+            )
+            if regen < EVENT.regen_min or regen + EVENT.regen_tolerance < sample.health:
                 continue
             if (
                 not result
@@ -59,6 +67,7 @@ def resets(samples):
 
 
 def detect(samples, counters, zero):
+    samples = observations(samples)
     events = []
     prev = (0, 0, 0)
     for t, _, score in counters["scores"]:
@@ -79,21 +88,24 @@ def detect(samples, counters, zero):
             for u, k, _ in events
         ):
             events.append((t, "recall", "channel + health"))
-    hp = np.array([r[0] for r in samples])
+    hp = [s.health for s in samples]
+    readable_since = 0
     last = -10
     empty = EVENT.empty_samples
     for i, sample in enumerate(samples):
-        h = sample[0]
+        h = sample.health
         t = i / STANDARD.sample_rate
-        if t < zero or not in_game(sample):
+        if h is None:
+            readable_since = i + 1
+            continue
+        if t < zero or not sample.in_game:
             continue
         if (
             h == 0
             and i
-            and hp[i - 1] > 0
+            and samples[i - 1].alive
             and i + empty <= len(hp)
-            and not hp[i : i + empty].any()
-            and all(map(in_game, samples[i : i + empty]))
+            and all(s.in_game and s.health == 0 for s in samples[i : i + empty])
         ):
             if not any(
                 k == "death" and abs(s - t) < EVENT.death_match_seconds
@@ -104,15 +116,16 @@ def detect(samples, counters, zero):
             t > zero + EVENT.respawn_delay_seconds
             and h
             and i >= empty
-            and not hp[i - empty : i].any()
-            and all(map(in_game, samples[i - empty : i]))
+            and all(s.in_game and s.health == 0 for s in samples[i - empty : i])
         ):
             events.append((t, "respawn", "health restored"))
         if (
             i >= EVENT.damage_samples
             and t - last >= EVENT.damage_spacing_seconds
             and h
-            and max(hp[i - EVENT.damage_samples : i]) - h >= EVENT.damage_fraction
+            and i > readable_since
+            and max(hp[max(readable_since, i - EVENT.damage_samples) : i]) - h
+            >= EVENT.damage_fraction
         ):
             events.append((t, "damage", f"{h:.0%} HP"))
             last = t
@@ -148,11 +161,14 @@ def detect(samples, counters, zero):
             if (
                 dead_since is not None
                 and t - dead_since < EVENT.delayed_death_seconds
-                and not hp[
-                    int(dead_since * STANDARD.sample_rate) : int(
-                        t * STANDARD.sample_rate
-                    )
-                ].any()
+                and all(
+                    value == 0
+                    for value in hp[
+                        int(dead_since * STANDARD.sample_rate) : int(
+                            t * STANDARD.sample_rate
+                        )
+                    ]
+                )
             ):
                 continue
             dead_since = t

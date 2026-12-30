@@ -73,6 +73,9 @@ class HudProfile:
     kda: Rect = Rect(380, 5, 86, 20)
     kda_ocr: Rect = Rect(383, 3, 81, 23)
     health: Rect = Rect(120, 297, 298, 7)
+    # Relative to the health strip. A single zero precedes the slash here.
+    health_text: Rect = Rect(100, 0, 100, 7)
+    zero_start: tuple[int, int] = (27, 34)
     regen_columns: tuple[int, int] = (262, 296)
     recall: Rect = Rect(120, 48, 408, 7)
     recall_border: Rect = Rect(122, 55, 398, 2)
@@ -160,6 +163,13 @@ class HudProfile:
         start, stop = self.regen_columns
         if not 0 <= start < stop <= self.health.width:
             raise ValueError("Regen text columns outside health strip")
+        lo, hi = self.zero_start
+        if (
+            not self.health_text.fits(self.health.width, self.health.height)
+            or self.health_text.height != 7
+            or not 0 <= lo <= hi <= self.health_text.width - 15
+        ):
+            raise ValueError("Health text probe outside health strip")
         self.to_proxy(self.inventory)
         if any(
             not r.fits(self.inventory.width, self.inventory.height)

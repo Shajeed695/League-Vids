@@ -119,6 +119,7 @@ class HudSettings:
     regen_green: int = 70
     health_start_px: int = 10
     health_gap_px: int = 20
+    health_text_brightness: int = 160
     recall_green: int = 65
     recall_green_red: int = 40
     recall_blue_red: int = 28

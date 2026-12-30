@@ -11,7 +11,7 @@ from detectors import HUD
 from gameplay import number
 from hud_geometry import STANDARD
 from pipeline import read, write
-from regions import in_game, supported
+from regions import AnchorEvidence, HudObservation, supported
 
 FILTER = STANDARD.filter
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +83,26 @@ def kda_fields(frame, profile=STANDARD):
     return np.array(parts)
 
 
-def health(frame, profile=STANDARD):
+def empty_health(strip, profile):
+    """Require the hollow zero and separated slash of the standard 0 / max label."""
+    ink = profile.health_text.crop(strip).mean(axis=2) > HUD.health_text_brightness
+    columns = np.flatnonzero(ink.any(axis=0))
+    lo, hi = profile.zero_start
+    if not len(columns) or not lo <= columns[0] <= hi:
+        return False
+    x = columns[0]
+    glyph = ink[:, x : x + 15]
+    return (
+        glyph[0, 1:5].any()
+        and glyph[2:6, :2].any(axis=1).all()
+        and glyph[2:6, 4:6].any(axis=1).all()
+        and not glyph[2:6, 2:4].any()
+        and not glyph[:, 6:10].any()
+        and glyph[:, 11:15].any()
+    )
+
+
+def health(frame, profile=STANDARD) -> float | None:
     strip = profile.health.crop(frame).astype("int16")
     b, g, r = cv2.split(strip)
     good = (
@@ -95,13 +114,17 @@ def health(frame, profile=STANDARD):
     regen = slice(*profile.regen_columns)
     good[regen] &= g[:, regen].mean(axis=0) > HUD.regen_green
     pos = np.where(good)[0]
-    if not len(pos) or pos[0] > HUD.health_start_px:
-        return 0.0
-    return round(
+    if not len(pos):
+        return 0.0 if empty_health(strip, profile) else None
+    if pos[0] > HUD.health_start_px:
+        return None
+    value = round(
         (np.split(pos, np.where(np.diff(pos) > HUD.health_gap_px)[0] + 1)[0][-1] + 1)
         / profile.health.width,
         2,
     )
+    # A sliver below the rounding precision cannot confirm an empty bar.
+    return float(value) if value else None
 
 
 def recall(frame, profile=STANDARD):
@@ -150,23 +173,21 @@ def measure(path, offset, profile=STANDARD):
         fields = (
             kda_fields(frame, profile) if t >= offset - HUD.kda_lead_seconds else None
         )
-        sample = [
-            health(frame, profile),
-            recall(frame, profile),
-            int(fields is not None),
-        ]
+        hp = health(frame, profile)
+        anchors = None
         if fields is None and t >= offset - HUD.kda_lead_seconds:
             green = frame[:, :, 1]
             level = number(profile.level.crop(green), "level")
             gold = number(profile.gold.crop(green), "gold")
-            evidence = {
-                "health": bool(sample[0] > 0),
-                "level": level is not None and level > 0,
-                "gold": gold is not None,
-            }
+            evidence = AnchorEvidence(
+                health=hp is not None and hp > 0,
+                level=level is not None and level > 0,
+                gold=gold is not None,
+            )
             if supported(evidence):
-                sample.append(evidence)
-        samples.append(sample)
+                anchors = evidence
+        sample = HudObservation(hp, recall(frame, profile), fields is not None, anchors)
+        samples.append(sample.to_row())
         icons.append(profile.inventory_proxy.crop(frame).copy())
         if fields is not None:
             if (
@@ -189,7 +210,7 @@ def measure(path, offset, profile=STANDARD):
                 changes.append([new_at, delta, profile.kda_ocr.crop(frame).copy()])
                 last = fields
         if (
-            in_game(sample)
+            sample.in_game
             and t - since >= HUD.banner_spacing_seconds
             and banner(frame, profile) > HUD.banner_pixels
         ):

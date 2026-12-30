@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from pipeline import read, record, write
 from planner import reset_skip, speech_windows
+from regions import observations
 
 
 def classify(left, right, shot, events, words, windows):
@@ -69,6 +70,7 @@ def package(
     src, out, shots, events, speech, samples, rows, choices, sound, manual=False
 ):
     start = time.perf_counter()
+    samples = observations(samples)
     words = read(out / "words.json", [])
     config = read(out / "settings.json", {})
     windows = speech_windows(speech)
@@ -122,7 +124,7 @@ def package(
 
         def snapshot(i):
             i = max(0, min(i, len(samples) - 1))
-            return dict(hp=samples[i][0], inventory=sorted(rows[i]))
+            return dict(hp=samples[i].health, inventory=sorted(rows[i]))
 
         before, after = snapshot(round(left * 2) - 1), snapshot(round(right * 2))
         item = shot["item"]
@@ -132,7 +134,9 @@ def package(
             flags.append("Verify visible or repeated purchase")
         if item and shot["frames"][1] - shot["frames"][0] < 98:
             flags.append("Shortened pop-up")
-        if abs(before["hp"] - after["hp"]) > 0.2 and not shot["reset"]:
+        if before["hp"] is None or after["hp"] is None:
+            flags.append("Unreadable health at cut. Check both sides.")
+        elif abs(before["hp"] - after["hp"]) > 0.2 and not shot["reset"]:
             flags.append("Large unexplained health change")
         context = [
             (a, b, text) for a, b, text in speech if a < right + 5 and b > left - 5
