@@ -16,6 +16,7 @@ Keep the roadmap current when priorities, approval or test results change. Recor
 
 ## Working environment
 
+- Commit each completed implementation or documentation update locally after the relevant checks. Keep commits focused and exclude unrelated work. Pushing requires a separate request.
 - Windows PowerShell, repository root `C:\Users\Shajeed\Videos\League Vids`. Run `git status -sb` and inspect local changes before editing. The remote is [Shajeed695/League-Vids](https://github.com/Shajeed695/League-Vids), branch `main`. Check the current revision with `git log -1`.
 - Use `.\.league-env\Scripts\python.exe` (Python 3.12), FFmpeg and FFprobe. The scripts use local models and a patch-specific item catalog under `Models`. A fresh clone will lack these, the environment and the media. Inspect what is present before running anything.
 - Keep `Raw Footage`, `References`, `Sound effects`, `Edits`, `Models` and `.league-env` out of Git. Preserve originals. The only requested video deliverable is MP4. No Shotcut project. Never publish a video without a separate request.
