@@ -181,7 +181,7 @@ Convert times to source frames before applying tolerances. Preserve normal repor
 
 ## 13. Game data and visual evidence
 
-**Proposal for investigation.** The existing editor uses a saved video and Riot's patch-specific Data Dragon item catalogue. The [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api_live-client-data-api) could supply independent observations during future matches. Inspect the available fields and applicable Riot policies before building or distributing an integration. No recorder is required for the existing workflow.
+**Original proposal.** See [the Phase B decisions](#22-phase-b-recorder-and-registration) for the agreed collection scope and registration review. The existing editor uses a saved video and Riot's patch-specific Data Dragon item catalogue. The [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api_live-client-data-api) could supply independent observations during future matches. No recorder is required for the existing workflow.
 
 If approved, trial a read-only local recorder alongside OBS. Save a private JSONL file linked to the recording, retaining only required fields. Exclude player identifiers, raw responses and logs from Git and CI. Record game time, local monotonic capture time, event IDs where available and gaps in collection. Estimate the mapping to video time from multiple shared landmarks near the start, middle and end. Measure offset, drift and uncertainty before converting observations to source frames. Mark unreliable intervals and fall back to the video.
 
@@ -302,3 +302,21 @@ The event windows in `benchmark.WINDOWS` use recording seconds and include both 
 Unlabelled time contributes no positives or negatives. [Event scoring](LeagueTools/benchmark_metrics.py) maximises one-to-one matches within tolerance, then minimises total absolute timing error. Duplicate detections count as extras. Report precision, recall, signed errors and mean absolute error separately by detector. Undefined rates stay null. A prediction outside a labelled window cannot establish a false positive in unlabelled time.
 
 Measure elapsed wall time for the first pass and repeated passes. Require identical outputs before summarising repeats. Exclude checksum verification, JSON input loading, imports and report generation from stage timings. Record input bytes and the benchmark process peak resident memory where available. Historical full runs show the earlier cost of cold and warm analysis and segment reuse, with different plans and tool versions. Keep those figures separate from current measurements. Fresh end-to-end launcher and render comparisons need an isolated full recording workflow.
+
+## 22. Phase B recorder and registration
+
+### Creator decisions
+
+- **Manual startup (A).** Launch once before playing, independently of OBS. The creator usually records each match separately and sometimes starts late. Earlier observations can establish context but cannot create footage or justify a purchase icon. Keep the existing drag-and-drop workflow. This supersedes the proposed OBS hybrid. Defer OBS integration and Windows autostart.
+- **Extended collection (B).** Include selected fields for future editing research beyond current detector inputs. Historical snapshots are difficult to recover after play. Candidates include resources, combat stats, runes, ability ranks, ward score, map and mode, objective history and relevant champion, item, level and death state for other players. Verify availability, editing value and cost before retaining each field. Save only allowlisted observations locally. Exclude identifiers, raw responses and private logs from shared material. Never persist player identifiers or raw responses.
+- **Practice first (A).** Use controlled examples to expose missed events and measure overhead before normal games. The rates and timing targets in [section 17](#17-hud-and-telemetry-audit) remain proposals. Keep the recorder read-only with no live coaching. Use observations only for post-game comparison in Phase B.
+
+### Registration review before B1
+
+[Riot's general policies](https://developer.riotgames.com/policies/general) require product registration and audit, including review of changes. [League's registration guidance](https://developer.riotgames.com/docs/lol#registration) explicitly covers products serving players even without official APIs. The [Game Client API](https://developer.riotgames.com/docs/lol#game-client-api) exposes Live Client Data locally. Riot describes the League Client API separately. Local access and product registration are separate questions.
+
+**Private use.** No explicit exemption was found for a single creator collecting data solely to edit their own recordings. Treat registration as required unless Riot confirms an exception. The [Developer Portal overview](https://support-developer.riotgames.com/hc/en-us/articles/22698431229203-Developer-Portal-Overview) describes a personal project route and how to contact Developer Relations. Ask whether the local-only practice prototype needs registration before testing and how to submit it without requesting hosted API access.
+
+**Public use.** Before offering a runnable recorder to other players, register it or update an existing listing, submit the changed scope for audit and check current disclosure and game integrity rules. Review any already distributed editor separately. Keep real telemetry, recordings and private reports out of Git and CI.
+
+**CV.** Describe completed work and individual contributions without distributing the recorder. A synthetic demonstration, architecture diagram and scoped Phase A results can illustrate the work. Label Phase B as planned until implemented and verified.

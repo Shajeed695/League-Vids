@@ -8,12 +8,12 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 
 ## Recommended development order
 
-These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Approval covers the four Phase A changes. The remaining work requires separate approval.
+These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Phase A is complete. The creator chose the Phase B design. B1 has not started. Implementation and live collection still require separate approval.
 
 | Order | Work | Decision or evidence needed to proceed |
 | --- | --- | --- |
 | A · Foundations | Shared geometry, detector configuration, independent region validity, typed HUD observations with unknown health and video-only regression benchmarks implemented. | Expand independent labels and full-workflow performance checks on held-out matches. |
-| B · Optional recorder | Once approved, inspect live payloads, record minimal local observations, associate recordings, synchronise clocks and compare results. Can overlap A. | Measure timing error, missing samples, CPU, memory and OBS frame loss. Comparison mode must leave edits unchanged. |
+| B · Optional recorder | Manual launcher, extended privacy-filtered observations and a controlled practice trial first. | Resolve registration, then verify recording reliability, synchronisation and unchanged edits. |
 | C · Validation and combined detection | Collect varied footage, calibrate thresholds, test more layouts and reconcile conflicting evidence. | Compare video-only, telemetry-only where possible and combined results against independent labels. Enable assistance only for proven signals with a video-only fallback. |
 | D · Precision and maintainability | Investigate selective high-frequency analysis, farming suggestions, per-shot explanations, versioned rendering plans, refactoring, selective replays and captions. | Compare against approved examples and verify saved-plan render parity. Automatic Phase 3C cuts and advanced Phase 3D interpretation remain deferred. |
 
@@ -65,6 +65,20 @@ The two proxy inputs totalled 145,455,307 bytes. Throughput was 159.4 pairs per 
 CS and gold each matched 12/12 in A and 12/12 in B without abstentions. All 15 reviewed event anchors matched at the recorded times. There were no extra events of the scored types within their respective windows and no feed event during 600–614 s. This checks known cases on one recording. Match #1 has no equivalent paired counter labels. See [scoring scope and corrections](Design%20Decisions.md#21-video-only-benchmarks).
 
 After correcting the benchmark's feed boundary handling and enemy label, a fresh tester verified both manifests, all 647 indexed readings and exact event, cut and protection parity against `25d282e` for both cached plans and the refreshed Match #2 plan. The tester checked one-to-one matching against 300 small exhaustive cases, malformed inputs and abstentions. All 78 unit tests, Ruff and the public path check passed. The benchmark left the editor and its existing local data unchanged.
+
+### Phase B implementation plan
+
+Before B1, see [registration and scope](Design%20Decisions.md#22-phase-b-recorder-and-registration). The policy review found no explicit personal-use exemption. The recommended next step is personal project registration or written clarification from Riot Developer Relations. No registration or live trial has taken place in this review.
+
+| Stage | Deliverable and checks |
+| --- | --- |
+| B1 · Investigate | In a controlled practice game, verify which Live Client Data API fields are events, sampled state or unavailable. Measure update cadence and latency. Exercise purchases, undos, cancelled recalls, deaths and farming. Review findings before finalising the schema. |
+| B2 · Record | Start `League Recorder.cmd` manually once per session. Detect consecutive games, write separate private JSONL files, deduplicate events and preserve gaps across interruptions. Test recovery and overhead in practice before normal matches. |
+| B3 · Associate | Match sessions to recordings using timing and shared gameplay evidence. Use the existing recording registry for permanent numbers. Test late starts, unmatched games and ambiguous candidates. Ask for confirmation when uncertain. |
+| B4 · Synchronise | Estimate offset and drift from shared landmarks. Split across pauses and reconnects. Measure error on separate landmarks near the start, middle and end. Flag unreliable intervals and exclude events outside the recording. |
+| B5 · Compare | Report agreements, conflicts and one-sided observations against independent labels. Measure gaps, timing error, CPU, memory, storage and OBS frame loss with and without collection. Verify identical video-only events, protections, cuts, joins and purchases with valid, absent or damaged telemetry. |
+
+Use fresh independent testers for each implementation round. Keep comparisons private and separate from the editor. Combined detection remains in Phase C.
 
 ### Remaining audit work
 
