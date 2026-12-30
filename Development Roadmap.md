@@ -2,6 +2,8 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. The [proposed next steps](#video-only-recommendations) prioritise reliability, then performance. These packages can proceed independently of Phase B once approved.
+
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
 Read [Design Decisions](Design%20Decisions.md) for current and proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
@@ -66,6 +68,43 @@ CS and gold each matched 12/12 in A and 12/12 in B without abstentions. All 15 r
 
 After correcting the benchmark's feed boundary handling and enemy label, a fresh tester verified both manifests, all 647 indexed readings and exact event, cut and protection parity against `25d282e` for both cached plans and the refreshed Match #2 plan. The tester checked one-to-one matching against 300 small exhaustive cases, malformed inputs and abstentions. All 78 unit tests, Ruff and the public path check passed. The benchmark left the editor and its existing local data unchanged.
 
+### Package 1 full-workflow benchmark
+
+**Complete at `0f40d55`.** An independent tester verified the original Match #2 recording and all 53 regression manifest entries, then ran the launcher 11 times in isolation. All 21 technical checks passed. This extends the Phase A measurements to a full recording, including transcription, export and QC. Keep the raw reports private.
+
+The source was 1,668.617 s of 1080p60 footage with four stereo tracks. Automatic planning used the isolated mic on track 2. Export tests used the historical 23-shot `final.csv` and combined audio on track 1. The three revisions were cumulative. Wall time includes startup and polling. QC is included in wall time. Hits count reused video and audio segments separately, each out of 23.
+
+| Run in execution order | Wall (s) | Identification (s) | QC (s) | Video hits | Audio hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh automatic plan | 375.368 | 15.367 | — | — | — |
+| Same plan, cached | 55.293 | 48.100 | — | — | — |
+| First final, cached analysis | 505.935 | 4.584 | 76.272 | 0 | 0 |
+| Identical final | 165.707 | 13.880 | 84.951 | 23 | 23 |
+| First draft, cached analysis | 303.997 | 14.020 | 37.363 | 0 | 0 |
+| Trim first shot by one second | 252.891 | 36.658 | 71.738 | 22 | 22 |
+| Lower shop cue by 3 dB | 202.662 | 13.706 | 75.588 | 23 | 12 |
+| Suppress Pickaxe at source 262 s | 175.140 | 14.731 | 71.502 | 22 | 22 |
+| Switch transcription to track 1, automatic plan | 324.432 | 14.636 | — | — | — |
+| Track 1 cached repeat 1 | 19.590 | 13.751 | — | — | — |
+| Track 1 cached repeat 2 | 10.493 | 4.541 | — | — | — |
+
+The track 2 plan reproduced all 18 shots, 681 events and protected intervals. Both track 1 repeats matched their own baseline. The two final exports had identical encoded video and audio stream hashes and QC reports. They contained 67,084 frames at 1080p60 over 1,118.067 s. The 540p30 draft had 33,542 frames. Each trimmed revision had 67,024 frames. All six exports met the 35 ms duration tolerance and AAC stereo 48 kHz checks.
+
+QC flagged the quiet opening, closing black and a full-scale decoded audio peak. The delivered edit had a separate mastering pass. This benchmark used the pre-master mix and targeted icon and cue checks. It did not include a full watch or establish editorial accuracy on unseen footage. See [measurement limits and design rationale](Design%20Decisions.md#23-full-workflow-benchmark-and-recommendations).
+
+### Video-only recommendations
+
+These packages are proposals awaiting creator approval. They are separate from editorial Phases 3A–3D. Keep Phase B on its existing hold.
+
+| Proposed order | Work | Acceptance evidence |
+| --- | --- | --- |
+| 2A · Input and timeline validation | Check settings, proxy and audio completeness, and CSV order, overlap and frame bounds before expensive work. | Reject truncated inputs and duplicate or reversed ranges. Preserve valid chronological edits, manual precedence and intentional silence. |
+| 2B · Review and QC | Keep complete review generations together. Link QC to the exact exported file and distinguish passed, warning, failed, unverified and inapplicable checks. Investigate cue-related gain changes. | Interrupt a review, replace a mastered file and omit the isolated mic in separate tests. Verify stale or unavailable evidence is visible. Compare cue mixes by measurement and ear. |
+| 2C · Late starts | Reproduce the suspected initial KDA issue before proposing a detector change. | Compare a mid-game opening with existing scores against an observed early score change. Preserve ambiguous action. Seek separate approval for any detector change. |
+| 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |
+
+Longer term, evaluate versioned render plans, reuse of verified complete exports, smaller video segments and reproducible audio finishing. Reserve Match #3 for unseen video-only evaluation before tuning, preferably on another champion. No new match edit is authorised here.
+
 ### Phase B implementation plan
 
 **Registration status.** The creator confirmed that the Riot Developer Portal shows **Approved** for the existing video-only editor's personal application. The creator will ask Riot whether this covers the public GitHub repository and whether the proposed private recorder needs an amendment or separate registration. Keep B1 on hold pending clarification and creator approval. See [registration and scope](Design%20Decisions.md#22-phase-b-recorder-and-registration).
@@ -86,7 +125,7 @@ Expand the findings into a configuration inventory as each detector moves. Recor
 
 - Extend the [configuration inventory](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults) with independently labelled accuracy and failure examples. Check resolution, HUD scale, aspect ratio, patch and champion-specific assumptions separately.
 - For each proposed game field, document whether it is an event, a sampled value or unavailable. Check clock, KDA, deaths and respawns, inventory, gold, CS, levels, spells, objectives and game end. Verify actual payloads before claiming coverage. See [design decisions](Design%20Decisions.md#13-game-data-and-visual-evidence).
-- Trace data passed between modules, duplicated rules, untested branches, false passes, repeated decoding and cache invalidation. Inspect `planner.plan`, `timeline.main` and `render.export` first, then `quality.inspect`, `pacing.suggestions` and `review.package`. Split separate responsibilities where isolated tests would help. Function length alone is a poor reason to rewrite working code.
+- The initial pipeline audit covered planning, timeline assembly, rendering, QC, pacing and review. Reproduce suspected failures independently. Trace duplicated editorial rules and repeated decoding before refactoring. Keep independent audit checks capable of catching planning mistakes.
 
 ### Validation across matches
 

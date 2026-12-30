@@ -320,3 +320,30 @@ Measure elapsed wall time for the first pass and repeated passes. Require identi
 **Open questions.** The creator will ask [Riot Developer Relations](https://support-developer.riotgames.com/hc/en-us/requests/new) to confirm whether the personal registration covers the publicly available editor. The submitted description omitted the proposed private Live Client Data recorder because it has yet to be built. Before B1, clarify whether testing it falls under the existing registration, requires an amendment or needs a separate application. Keep real telemetry, recordings and private reports out of Git and CI.
 
 **CV.** Describe completed work and individual contributions without distributing the recorder. A synthetic demonstration, architecture diagram and scoped Phase A results can illustrate the work. Label Phase B as planned until implemented and verified.
+
+## 23. Full-workflow benchmark and recommendations
+
+The [Package 1 results](Development%20Roadmap.md#package-1-full-workflow-benchmark) establish a comparison point for the video-only launcher at `0f40d55`. The following recommendations await creator approval. Timing observations apply to one Ambessa match on this machine. There was no speed threshold.
+
+### Measurement scope
+
+The tester used Windows, Python 3.12, a Ryzen 5 5600G, a Radeon RX 6650 XT and FFmpeg's `h264_amf` encoder. The first plan used empty application caches after checksum verification. Windows file caching stayed enabled. Each export reused analysis. The first final and draft each started with an empty render cache for that mode. Adding the separate first plan and first final yields about 14 min 41 s including two source checks. This estimate excludes manual review and mastering.
+
+Process sampling every second recorded about 1,879 CPU core-seconds for fresh planning and 1,738 for the first final. The peak summed working set was 922 MB. Shared pages can count twice and short processes can escape sampling. Disk sampling every five seconds peaked at 13.48 GB including copied tools, models, previous outputs and temporary replacements. The 6.74 GB source was separate. GPU sampling started partway through the first final and saw the video codec engine reach 99%. Overall GPU utilisation remains unmeasured.
+
+### Reliability first
+
+All measured cache and export checks passed. The audit also identified cases outside that coverage. In particular, the planner compares the first score against zero. A recording that begins at 2/1/3 could create events for earlier action. A large opening score could instead fail the score-jump check. Reproduce both cases before setting any baseline rule. An initial score change captured during a real opening fight must retain protection.
+
+Keep a complete review available if generation fails. Record the exact media identity, checks performed and sampling coverage alongside QC. Match #2's original QC describes audio before separate mastering. A later remux or mastering pass needs fresh verification of the delivered file. Preserve the full editorial watch and listen.
+
+The measured shop adjustment was −2.9999 dB and the Pickaxe disappeared in the sampled suppression comparison. The same PCM comparison showed about 0.35 dB more gain on the underlying mix with the cue path active. Check limiter behaviour across quiet and loud examples before changing it. The audible impact remains unverified.
+
+### Performance experiments in priority order
+
+1. **Separate audio and video preparation.** Preparation took 135.213 s and transcription 129.410 s, together 70.5% of fresh planning wall time. HUD extraction took 34.179 s, gameplay scanning 23.052 s and clock OCR 19.417 s. Changing only the transcription track missed all seven analysis caches. Retain video proxies, clock, HUD, gameplay and inventory when their inputs are unchanged. Refresh the selected audio, transcript and audio-dependent signals. Verify the new audio against the source and compare visual measurements with a clean run.
+2. **Test lighter previews and shared audio.** Draft and final used the same hardware bitrate settings and produced 2.16 GB and 2.31 GB MP4s respectively. Trial 3–4 Mbps for draft and 6–8 Mbps for review while retaining the current 16 Mbps final target. These are experimental values. Check HUD legibility, movement and sync. All 23 draft WAV keys and the exported audio hash matched the final. Sharing compatible PCM could avoid duplicating about 215 MB here. Releasing one mode must preserve audio needed by another.
+3. **Reduce repeated work safely.** Identification took 4.541–48.100 s. Cached plans took 5.95–7.19 s after subtracting identification from wall time. Investigate reuse within a verified session while retaining full content checks for registration, changed files and final delivery. Preserve the rule that changed bytes identify a new recording. Once audio is independent, compare sequential preparation with limited concurrency and measure CPU and memory contention.
+4. **Measure assembly and encoding separately.** Reusing every segment cut elapsed time by 67%, yet the repeat still took 165.707 s including 84.951 s of QC. Evaluate a [versioned render plan](#14-settings-data-models-and-timeline-ownership) and reuse a complete export only when its source, effective settings, assets, output identity and verification still match. A one-second trim rebuilt a 163-second shot. Trial smaller source-aligned segments only after measuring overhead, compression, continuity and frame accuracy. Keep full final QC and make any proposed mastering settings explicit and reproducible.
+
+Retain the current Python and FFmpeg workflow and selective segment caching. Repeat affected scenarios with a fresh independent tester after each approved change. Preserve exact output parity for unchanged behaviour and define separate quality criteria for intentional encoding or mix changes.
