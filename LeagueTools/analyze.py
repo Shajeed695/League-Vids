@@ -3,6 +3,8 @@ import subprocess as sp
 import sys
 from pathlib import Path
 
+from detectors import CLOCK
+from hud_geometry import STANDARD
 from matches import edit_dir
 
 root = Path(__file__).resolve().parents[1]
@@ -45,15 +47,21 @@ if mode == "prepare":
     from hud import FILTER
     from pipeline import code, stage, write
 
-    def prepare():
-        # Share one decoder across the overview and lossless HUD crops.
-        graph = (
-            FILTER.replace(
-                "[0:v]",
-                "[0:v]split=3[full][overview][map];[map]fps=2,scale=960:540[field];[overview]fps=2,scale=320:180[scan];[full]",
-            )
-            + "[hud]"
+    # Share one decoder across the overview and lossless HUD crops.
+    field_size = ":".join(map(str, STANDARD.field_size))
+    overview_size = ":".join(map(str, STANDARD.overview_size))
+    fps = STANDARD.sample_rate
+    graph = (
+        FILTER.replace(
+            "[0:v]",
+            "[0:v]split=3[full][overview][map];"
+            f"[map]fps={fps},scale={field_size}[field];"
+            f"[overview]fps={fps},scale={overview_size}[scan];[full]",
         )
+        + "[hud]"
+    )
+
+    def prepare():
         sp.run(
             [
                 "ffmpeg",
@@ -98,12 +106,20 @@ if mode == "prepare":
             check=True,
         )
         write(out / "speech_track.json", track)
+        write(out / "hud-filter.json", FILTER)
 
     stage(
         out,
         "prepare",
-        [digest, track, FILTER, code("analyze")],
-        ["scan.avi", "field.avi", "hud.mkv", "voice.wav", "speech_track.json"],
+        [digest, track, graph, code("analyze")],
+        [
+            "scan.avi",
+            "field.avi",
+            "hud.mkv",
+            "voice.wav",
+            "speech_track.json",
+            "hud-filter.json",
+        ],
         prepare,
     )
 elif mode == "speech":
@@ -117,7 +133,10 @@ elif mode == "ocr":
     video = cv2.VideoCapture(str(out / "hud.mkv"))
     if not video.isOpened():
         raise ValueError("Cannot open HUD for clock detection")
-    if video.get(cv2.CAP_PROP_FRAME_COUNT) <= 420:
+    if (
+        video.get(cv2.CAP_PROP_FRAME_COUNT)
+        <= CLOCK.first_seconds * STANDARD.sample_rate
+    ):
         save("clock.json", [])
         sys.exit(0)
     import easyocr
@@ -133,14 +152,22 @@ elif mode == "ocr":
     )
     rows = []
     for t in range(
-        210, int(video.get(cv2.CAP_PROP_FRAME_COUNT) / video.get(cv2.CAP_PROP_FPS)), 120
+        CLOCK.first_seconds,
+        int(video.get(cv2.CAP_PROP_FRAME_COUNT) / video.get(cv2.CAP_PROP_FPS)),
+        CLOCK.step_seconds,
     ):
         video.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
         ok, f = video.read()
         if ok:
-            roi = f[:30, 556:640]
-            img = cv2.resize(roi, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-            words = reader.readtext(img, allowlist="0123456789:", detail=0)
+            roi = STANDARD.clock.crop(f)
+            img = cv2.resize(
+                roi,
+                None,
+                fx=CLOCK.resize_factor,
+                fy=CLOCK.resize_factor,
+                interpolation=cv2.INTER_CUBIC,
+            )
+            words = reader.readtext(img, allowlist=CLOCK.allowlist, detail=0)
             rows.append([t, words])
     save("clock.json", rows)
     print(rows)

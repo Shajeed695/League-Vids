@@ -12,7 +12,7 @@ For development tasks, read the [Development Roadmap](Development%20Roadmap.md) 
 
 Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
-**Engineering handoff** — The [HUD and telemetry audit](Design%20Decisions.md#17-hud-and-telemetry-audit) is complete for code and cached footage. Live payloads remain unverified. The [recommended first Phase A change](Development%20Roadmap.md#phase-a-first-change-and-acceptance-criteria) centralises geometry and detector settings with unchanged defaults. Keep detector behaviour changes separate. Preserve video-only editing and keep future telemetry private. The proposals do not authorise implementation, live collection or a new match edit.
+**Engineering handoff** — The [first Phase A change](Development%20Roadmap.md#phase-a-first-change-and-acceptance-criteria) centralises geometry in `LeagueTools/hud_geometry.py` and detector defaults in `LeagueTools/detectors.py`. See [design decisions](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults) before changing either. Independent region validity and unknown health remain proposals. Preserve video-only editing and keep future telemetry private. No further detector changes, live collection or new match edit are authorised by this handoff.
 
 ## Working environment
 

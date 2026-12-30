@@ -5,6 +5,7 @@ import re
 import cv2
 import numpy as np
 from farm import farm_review
+from hud_geometry import STANDARD
 from items import choose
 from pipeline import write
 from planner import cues, lane_start, reset_skip, speech_windows
@@ -70,7 +71,20 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
     )
 
 
-def hud_sheet(out, samples):
+def calibration_tile(frame, geometry=STANDARD):
+    tile = geometry.calibration_region.crop(frame).copy()
+    region = geometry.calibration_inventory
+    cv2.rectangle(
+        tile,
+        (region.x, region.y),
+        (region.right - 1, region.bottom - 1),
+        (255, 255, 0),
+        1,
+    )
+    return tile
+
+
+def hud_sheet(out, samples, geometry=STANDARD):
     valid = [i for i, r in enumerate(samples) if r[2] and r[0] > 0]
     if not valid:
         return False
@@ -82,10 +96,10 @@ def hud_sheet(out, samples):
             ok, f = cap.read()
             if not ok:
                 return False
-            tile = f[200:332].copy()
+            tile = calibration_tile(f, geometry)
             cv2.putText(
                 tile,
-                f"{i / 2}s",
+                f"{i / geometry.sample_rate}s",
                 (8, 17),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.45,
@@ -239,8 +253,8 @@ def audit(shots, events, speech, signals, track, cfg, zero, rows, catalog, trink
     )
 
 
-def save_checks(out, profile, report, samples):
-    profile["sheet"] = hud_sheet(out, samples)
+def save_checks(out, profile, report, samples, geometry=STANDARD):
+    profile["sheet"] = hud_sheet(out, samples, geometry)
     write(out / "calibration.json", profile)
     write(out / "audit.json", report)
     print(

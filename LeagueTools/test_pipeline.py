@@ -1,13 +1,38 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
-from pipeline import decisions, stage, write
+from detectors import HUD
+from hud_geometry import STANDARD
+from pipeline import decisions, detector_key, stage, write
 from render import export, ff, probe
 
 
 class Workflow(unittest.TestCase):
+    def test_detector_cache_dependencies(self):
+        moved = replace(STANDARD, inventory=STANDARD.inventory.translated(-1, 0))
+        tuned = replace(HUD, kda_brightness=HUD.kda_brightness + 1)
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            calls = []
+
+            def work():
+                calls.append(1)
+                write(out / "samples.json", calls)
+
+            for profile, settings, expected in [
+                (STANDARD, HUD, 1),
+                (replace(STANDARD), replace(HUD), 1),
+                (moved, HUD, 2),
+                (moved, tuned, 3),
+                (moved, tuned, 3),
+            ]:
+                key = detector_key(profile, settings)
+                stage(out, "hud", [key], ["samples.json"], work)
+                self.assertEqual(len(calls), expected)
+
     def test_cache_decisions(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)

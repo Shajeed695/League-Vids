@@ -7,14 +7,18 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from detectors import HUD
+from hud_geometry import STANDARD
+from pipeline import read, write
 
-FILTER = "[0:v]fps=2,scale=1920:1080,split=3[a][b][c];[a]crop=640:32:1280:0[x];[b]crop=640:300:640:780[y];[c]crop=640:112:640:50[z];[x][y][z]vstack=3"
+FILTER = STANDARD.filter
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def proxy(src, out):
+def proxy(src, out, profile=STANDARD):
     path = out / "hud.mkv"
-    if not path.exists():
+    marker = out / "hud-filter.json"
+    if not path.exists() or read(marker, None) != profile.filter:
         tmp = out / "hud.partial.mkv"
         subprocess.run(
             [
@@ -25,7 +29,7 @@ def proxy(src, out):
                 "-i",
                 str(src),
                 "-filter_complex",
-                FILTER,
+                profile.filter,
                 "-an",
                 "-c:v",
                 "ffv1",
@@ -37,20 +41,28 @@ def proxy(src, out):
             ],
             check=True,
         )
+        write(marker, None)
         tmp.replace(path)
+        write(marker, profile.filter)
     return path
 
 
-def kda_fields(frame):
+def kda_fields(frame, profile=STANDARD):
     # Split on narrow diagonal slashes. Normalize each number independently
     # so reaching 10 kills does not shift the death and assist counters.
-    a = cv2.cvtColor(frame[5:25, 380:466], cv2.COLOR_BGR2GRAY)
-    mask = (a > 142).astype("uint8")
+    a = cv2.cvtColor(profile.kda.crop(frame), cv2.COLOR_BGR2GRAY)
+    mask = (a > HUD.kda_brightness).astype("uint8")
     stats = cv2.connectedComponentsWithStats(mask)[2][1:]
     boxes = sorted(
-        (int(x), int(w), int(area)) for x, y, w, h, area in stats if 10 <= h <= 15
+        (int(x), int(w), int(area))
+        for x, y, w, h, area in stats
+        if HUD.glyph_height[0] <= h <= HUD.glyph_height[1]
     )
-    div = [j for j, (x, w, area) in enumerate(boxes) if 4 <= w <= 8 and area < 24]
+    div = [
+        j
+        for j, (x, w, area) in enumerate(boxes)
+        if HUD.slash_width[0] <= w <= HUD.slash_width[1] and area < HUD.slash_area_limit
+    ]
     if (
         len(div) != 2
         or not 1 <= div[0] <= 2
@@ -62,41 +74,65 @@ def kda_fields(frame):
     for group in (boxes[: div[0]], boxes[div[0] + 1 : div[1]], boxes[div[1] + 1 :]):
         lo, hi = group[0][0], sum(group[-1][:2])
         parts.append(
-            cv2.resize(mask[:, lo:hi] * 255, (16, 20), interpolation=cv2.INTER_AREA)
+            cv2.resize(
+                mask[:, lo:hi] * 255, HUD.field_size, interpolation=cv2.INTER_AREA
+            )
         )
     return np.array(parts)
 
 
-def health(frame):
-    strip = frame[297:304, 120:418].astype("int16")
+def health(frame, profile=STANDARD):
+    strip = profile.health.crop(frame).astype("int16")
     b, g, r = cv2.split(strip)
-    good = ((g > 48) & (g - r > 19) & (g - b > 15)).sum(axis=0) >= 3
+    good = (
+        (g > HUD.health_green)
+        & (g - r > HUD.health_green_red)
+        & (g - b > HUD.health_green_blue)
+    ).sum(axis=0) >= HUD.health_rows
     # Exclude the green regen text at the right edge and bridge the HP numbers.
-    good[262:296] &= g[:, 262:296].mean(axis=0) > 70
+    regen = slice(*profile.regen_columns)
+    good[regen] &= g[:, regen].mean(axis=0) > HUD.regen_green
     pos = np.where(good)[0]
-    if not len(pos) or pos[0] > 10:
+    if not len(pos) or pos[0] > HUD.health_start_px:
         return 0.0
     return round(
-        (np.split(pos, np.where(np.diff(pos) > 20)[0] + 1)[0][-1] + 1) / 298, 2
+        (np.split(pos, np.where(np.diff(pos) > HUD.health_gap_px)[0] + 1)[0][-1] + 1)
+        / profile.health.width,
+        2,
     )
 
 
-def recall(frame):
-    b, g, r = cv2.split(frame[48:55, 120:528].astype("int16"))
+def recall(frame, profile=STANDARD):
+    b, g, r = cv2.split(profile.recall.crop(frame).astype("int16"))
     # Channel bar has a dark border and a shrinking teal fill.
-    teal = ((g > 65) & (g - r > 40) & (b - r > 28) & (g >= b - 24)).sum(axis=0) >= 5
-    if frame[55:57, 122:520].mean() > 72 or not teal[:8].any():
+    teal = (
+        (g > HUD.recall_green)
+        & (g - r > HUD.recall_green_red)
+        & (b - r > HUD.recall_blue_red)
+        & (g >= b - HUD.recall_blue_margin)
+    ).sum(axis=0) >= HUD.recall_rows
+    if (
+        profile.recall_border.crop(frame).mean() > HUD.recall_border
+        or not teal[: HUD.recall_start_px].any()
+    ):
         return 0.0
     return round(float(teal.mean()), 2)
 
 
-def banner(frame):
+def banner(frame, profile=STANDARD):
     # Gold lettering bounded by a dark outline in the announcement band.
-    b, g, r = cv2.split(frame[385:407, 80:560].astype("int16"))
-    return int(((r > 167) & (g > 145) & (r - b > 38) & (r - g < 60)).sum())
+    b, g, r = cv2.split(profile.banner.crop(frame).astype("int16"))
+    return int(
+        (
+            (r > HUD.banner_red)
+            & (g > HUD.banner_green)
+            & (r - b > HUD.banner_red_blue)
+            & (r - g < HUD.banner_red_green)
+        ).sum()
+    )
 
 
-def measure(path, offset):
+def measure(path, offset, profile=STANDARD):
     cap = cv2.VideoCapture(str(path))
     samples, candidates, icons = [], [], []
     last = None
@@ -108,34 +144,45 @@ def measure(path, offset):
         ok, frame = cap.read()
         if not ok:
             break
-        t = len(samples) / 2
-        fields = kda_fields(frame) if t >= offset - 3 else None
-        samples.append([health(frame), recall(frame), int(fields is not None)])
-        icons.append(frame[235:300, 441:577].copy())
+        t = len(samples) / profile.sample_rate
+        fields = (
+            kda_fields(frame, profile) if t >= offset - HUD.kda_lead_seconds else None
+        )
+        samples.append(
+            [health(frame, profile), recall(frame, profile), int(fields is not None)]
+        )
+        icons.append(profile.inventory_proxy.crop(frame).copy())
         if fields is None:
             continue
-        if prev is None or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2))) > 22:
+        if (
+            prev is None
+            or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2))) > HUD.kda_difference
+        ):
             prev = fields
             new_at = t
-        elif t - new_at >= 1 and (
-            last is None or np.max(cv2.absdiff(fields, last).mean(axis=(1, 2))) > 22
+        elif t - new_at >= HUD.stable_seconds and (
+            last is None
+            or np.max(cv2.absdiff(fields, last).mean(axis=(1, 2))) > HUD.kda_difference
         ):
             delta = (
                 []
                 if last is None
                 else cv2.absdiff(fields, last).mean(axis=(1, 2)).round(1).tolist()
             )
-            changes.append([new_at, delta, frame[3:26, 383:464].copy()])
+            changes.append([new_at, delta, profile.kda_ocr.crop(frame).copy()])
             last = fields
-        if t - since >= 4 and banner(frame) > 550:
-            candidates.append((t, frame[374:415, 44:596].copy()))
+        if (
+            t - since >= HUD.banner_spacing_seconds
+            and banner(frame, profile) > HUD.banner_pixels
+        ):
+            candidates.append((t, profile.banner_ocr.crop(frame).copy()))
             since = t
     cap.release()
     return samples, changes, candidates, np.array(icons)
 
 
-def extract(path, out, offset):
-    samples, changes, candidates, icons = measure(path, offset)
+def extract(path, out, offset, profile=STANDARD):
+    samples, changes, candidates, icons = measure(path, offset, profile)
     np.save(out / "slots.npy", icons)
     (out / "samples.json").write_text(json.dumps(samples))
     import easyocr
@@ -154,7 +201,9 @@ def extract(path, out, offset):
     def recognize(img, allow):
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         res = reader.recognize(
-            cv2.resize(gray, None, fx=2, fy=2), allowlist=allow, detail=0
+            cv2.resize(gray, None, fx=HUD.ocr_scale, fy=HUD.ocr_scale),
+            allowlist=allow,
+            detail=0,
         )
         return "".join(res)
 

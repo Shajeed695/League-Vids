@@ -4,6 +4,8 @@ import re
 from statistics import median
 
 import numpy as np
+from detectors import EVENT
+from hud_geometry import STANDARD
 
 
 def game_zero(clock):
@@ -12,9 +14,12 @@ def game_zero(clock):
         if words and re.fullmatch(r"\d{1,2}:[0-5]\d", words[0]):
             m, s = map(int, words[0].split(":"))
             offsets.append(t - 60 * m - s)
-    if len(offsets) >= 2:
+    if len(offsets) >= EVENT.clock_votes:
         centre = median(offsets)
-        if sum(abs(x - centre) < 3 for x in offsets) >= 2:
+        if (
+            sum(abs(x - centre) < EVENT.clock_tolerance_seconds for x in offsets)
+            >= EVENT.clock_votes
+        ):
             return centre
     raise ValueError(
         "Game clock unclear. Set game_zero in settings.json (recording seconds)."
@@ -26,22 +31,28 @@ def resets(samples):
     # occlusion by the shop. A cancelled channel should not unlock big cuts.
     result = []
     for i, (_, fill, _) in enumerate(samples):
-        if fill < 0.7:
+        if fill < EVENT.recall_start:
             continue
-        for seconds in (8, 4):
-            end = i + round(2 * seconds * fill)
+        for seconds in EVENT.recall_seconds:
+            end = i + round(STANDARD.sample_rate * seconds * fill)
             points = [
                 (j, x[1])
                 for j, x in enumerate(samples[i:end], i)
-                if x[1] and abs(x[1] - (end - j) / (seconds * 2)) < 0.09
+                if x[1]
+                and abs(x[1] - (end - j) / (seconds * STANDARD.sample_rate))
+                < EVENT.recall_tolerance
             ]
-            if len(points) < 5 or points[-1][1] > 0.26:
+            if len(points) < EVENT.recall_samples or points[-1][1] > EVENT.recall_tail:
                 continue
-            regen = max([x[0] for x in samples[end : end + 9]] or [0])
-            if regen < 0.72 or regen + 0.03 < samples[i][0]:
+            regen = max([x[0] for x in samples[end : end + EVENT.regen_samples]] or [0])
+            if regen < EVENT.regen_min or regen + EVENT.regen_tolerance < samples[i][0]:
                 continue
-            if not result or end / 2 - result[-1] > 5:
-                result.append(end / 2)
+            if (
+                not result
+                or end / STANDARD.sample_rate - result[-1]
+                > EVENT.recall_spacing_seconds
+            ):
+                result.append(end / STANDARD.sample_rate)
     return result
 
 
@@ -53,7 +64,7 @@ def detect(samples, counters, zero):
             continue
         now = tuple(map(int, score.split("/")))
         change = [x - y for x, y in zip(now, prev)]
-        if min(change) < 0 or max(change) > 5:
+        if min(change) < 0 or max(change) > EVENT.max_score_jump:
             continue
         for name, n in zip(("kill", "death", "assist"), change):
             if n:
@@ -61,28 +72,43 @@ def detect(samples, counters, zero):
         prev = now
     for t in resets(samples):
         if not any(
-            k in ("kill", "death", "assist") and t - 2 <= u <= t + 2
+            k in ("kill", "death", "assist")
+            and t - EVENT.recall_score_seconds <= u <= t + EVENT.recall_score_seconds
             for u, k, _ in events
         ):
             events.append((t, "recall", "channel + health"))
     hp = np.array([r[0] for r in samples])
     last = -10
+    empty = EVENT.empty_samples
     for i, (h, _, valid) in enumerate(samples):
-        t = i / 2
+        t = i / STANDARD.sample_rate
         if t < zero or not valid:
             continue
         if (
             h == 0
             and i
             and hp[i - 1] > 0
-            and i + 5 < len(hp)
-            and not hp[i : i + 6].any()
+            and i + empty <= len(hp)
+            and not hp[i : i + empty].any()
         ):
-            if not any(k == "death" and abs(s - t) < 5 for s, k, _ in events):
+            if not any(
+                k == "death" and abs(s - t) < EVENT.death_match_seconds
+                for s, k, _ in events
+            ):
                 events.append((t, "death", "empty health bar"))
-        if t > zero + 8 and h and i >= 6 and not hp[i - 6 : i].any():
+        if (
+            t > zero + EVENT.respawn_delay_seconds
+            and h
+            and i >= empty
+            and not hp[i - empty : i].any()
+        ):
             events.append((t, "respawn", "health restored"))
-        if i >= 4 and t - last >= 5 and h and max(hp[i - 4 : i]) - h >= 0.11:
+        if (
+            i >= EVENT.damage_samples
+            and t - last >= EVENT.damage_spacing_seconds
+            and h
+            and max(hp[i - EVENT.damage_samples : i]) - h >= EVENT.damage_fraction
+        ):
             events.append((t, "damage", f"{h:.0%} HP"))
             last = t
     for t, s in counters["banners"]:
@@ -102,7 +128,10 @@ def detect(samples, counters, zero):
             kind = "elder"
         if kind == "nash":
             kind = "baron"
-        if not any(k == kind and abs(u - t) < 8 for u, k, _ in events):
+        if not any(
+            k == kind and abs(u - t) < EVENT.objective_spacing_seconds
+            for u, k, _ in events
+        ):
             events.append((t, kind, s.strip()))
     # A shop overlay can delay KDA OCR well into the same death screen.
     unique = []
@@ -113,8 +142,12 @@ def detect(samples, counters, zero):
         if k == "death":
             if (
                 dead_since is not None
-                and t - dead_since < 12
-                and not hp[int(dead_since * 2) : int(t * 2)].any()
+                and t - dead_since < EVENT.delayed_death_seconds
+                and not hp[
+                    int(dead_since * STANDARD.sample_rate) : int(
+                        t * STANDARD.sample_rate
+                    )
+                ].any()
             ):
                 continue
             dead_since = t

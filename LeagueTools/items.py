@@ -6,6 +6,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from detectors import INVENTORY
+from hud_geometry import STANDARD
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PATCH = "16.24.1"
@@ -50,9 +52,12 @@ def load_catalog(patch=DEFAULT_PATCH):
 
 
 def fingerprint(img):
-    icon = cv2.resize(img, (28, 28), interpolation=cv2.INTER_AREA)[2:26, 2:26]
+    inset = INVENTORY.fingerprint_inset
+    icon = cv2.resize(img, INVENTORY.fingerprint_size, interpolation=cv2.INTER_AREA)[
+        inset:-inset, inset:-inset
+    ]
     arr = (
-        cv2.resize(icon, (10, 10), interpolation=cv2.INTER_AREA)
+        cv2.resize(icon, INVENTORY.feature_size, interpolation=cv2.INTER_AREA)
         .astype("float32")
         .ravel()
     )
@@ -60,24 +65,23 @@ def fingerprint(img):
     return arr / max(np.linalg.norm(arr), 1)
 
 
-def inventories(slots, catalog):
+def inventories(slots, catalog, profile=STANDARD):
     keys = list(catalog)
     templates = np.stack([fingerprint(catalog[k]["icon"]) for k in keys])
     vectors = []
     indexes = []
     guesses = [[] for _ in slots]
     for i, img in enumerate(slots):
-        for y in [2, 36]:
-            for x in [2, 36, 71]:
-                tile = img[y : y + 28, x : x + 28]
-                if tile.std() > 16:
-                    vectors.append(fingerprint(tile))
-                    indexes.append(i)
+        for region in profile.item_slots:
+            tile = region.crop(img)
+            if tile.std() > INVENTORY.texture:
+                vectors.append(fingerprint(tile))
+                indexes.append(i)
     for k in range(0, len(vectors), 512):
         scores = np.stack(vectors[k : k + 512]) @ templates.T
         for j, row in enumerate(scores):
             best = row.argmax()
-            if row[best] >= 0.64:
+            if row[best] >= INVENTORY.similarity:
                 guesses[indexes[k + j]].append(keys[best])
     return guesses
 
@@ -129,7 +133,7 @@ TRINKETS = ("3340", "3363", "3364")
 POTIONS = {"2003", "2031", "2033"}
 
 
-def trinket_ids(slots, catalog):
+def trinket_ids(slots, catalog, profile=STANDARD):
     """Read only the separate trinket tile. Unknowns never vote for a swap."""
     keys = [k for k in TRINKETS if k in catalog]
     if len(keys) < 2:
@@ -137,15 +141,20 @@ def trinket_ids(slots, catalog):
     templates = np.stack([fingerprint(catalog[k]["icon"]) for k in keys])
     result = []
     for frame in slots:
-        tile = frame[5:31, 106:132]
-        if tile.shape[:2] != (26, 26) or tile.std() < 16:
+        region = profile.trinket
+        if not region.fits(frame.shape[1], frame.shape[0]):
+            result.append(None)
+            continue
+        tile = region.crop(frame)
+        if tile.std() < INVENTORY.texture:
             result.append(None)
             continue
         scores = templates @ fingerprint(tile)
         first, second = np.argsort(scores)[-2:][::-1]
         result.append(
             keys[first]
-            if scores[first] >= 0.60 and scores[first] - scores[second] >= 0.15
+            if scores[first] >= INVENTORY.trinket_similarity
+            and scores[first] - scores[second] >= INVENTORY.trinket_margin
             else None
         )
     return result
@@ -159,8 +168,9 @@ def swap(ids, i, j):
         old
         and new
         and old != new
-        and ids[max(0, i - 5) : i].count(old) >= 3
-        and ids[j : j + 5].count(new) >= 3
+        and ids[max(0, i - INVENTORY.stable_samples) : i].count(old)
+        >= INVENTORY.trinket_votes
+        and ids[j : j + INVENTORY.stable_samples].count(new) >= INVENTORY.trinket_votes
     ):
         return old, new
 
@@ -170,11 +180,12 @@ def choose(rows, start, end, catalog, edges=None, trinkets=None, exact_trinkets=
         return None
     # Look only on the retained sides. Veto a candidate if the last visible
     # sample already contained it, even if the purchase was very recent.
-    i, j = min(len(rows), round(start * 2)), round(end * 2)
-    before = stable(rows[max(0, i - 5) : i])
+    i = min(len(rows), round(start * STANDARD.sample_rate))
+    j = round(end * STANDARD.sample_rate)
+    before = stable(rows[max(0, i - INVENTORY.stable_samples) : i])
     if i > 0:
         before |= Counter(rows[i - 1])
-    after = stable(rows[j : j + 5])
+    after = stable(rows[j : j + INVENTORY.stable_samples])
     if j < len(rows):
         after &= Counter(rows[j])
     if edges is not None:
@@ -183,8 +194,12 @@ def choose(rows, start, end, catalog, edges=None, trinkets=None, exact_trinkets=
     # Active items disappear under cooldown numerals. A short absence
     # followed by the same icon is not another purchase.
     history = before.copy()
-    for p in range(max(0, i - 50), i - 4, 4):
-        history |= stable(rows[p : p + 4])
+    for p in range(
+        max(0, i - INVENTORY.history_samples),
+        i - INVENTORY.history_block,
+        INVENTORY.history_block,
+    ):
+        history |= stable(rows[p : p + INVENTORY.history_block])
     options = [
         item
         for item in purchases(before, after, catalog)

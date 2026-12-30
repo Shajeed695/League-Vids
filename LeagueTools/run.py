@@ -4,8 +4,10 @@ import sys
 import time
 from pathlib import Path
 
+from detectors import CLOCK, OVERVIEW
+from hud_geometry import STANDARD
 from matches import edit_dir
-from pipeline import code, read, record, stage, version
+from pipeline import code, detector_key, read, record, stage, version
 
 tools = Path(__file__).resolve().parent
 root = tools.parent
@@ -51,14 +53,19 @@ stage(
 stage(
     out,
     "clock",
-    [version(out / "hud.mkv"), code("analyze"), version(models / "ocr")],
+    [
+        version(out / "hud.mkv"),
+        code("analyze"),
+        detector_key(STANDARD, CLOCK),
+        version(models / "ocr"),
+    ],
     ["clock.json"],
     lambda: run("analyze", "ocr"),
 )
 stage(
     out,
     "signals",
-    [voice, version(out / "scan.avi"), code("scan")],
+    [voice, version(out / "scan.avi"), code("scan"), detector_key(STANDARD, OVERVIEW)],
     ["signals.json"],
     lambda: run("scan"),
 )

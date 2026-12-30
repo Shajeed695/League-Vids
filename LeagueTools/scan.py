@@ -4,13 +4,17 @@ import wave
 
 import cv2
 import numpy as np
+from detectors import OVERVIEW
+from hud_geometry import STANDARD
 from matches import edit_dir
 from scenedetect import FrameTimecode
 from scenedetect.detectors import ContentDetector
 
 out, _ = edit_dir(sys.argv[1])
 cap = cv2.VideoCapture(str(out / "scan.avi"))
-det = ContentDetector(threshold=24, min_scene_len=4)
+det = ContentDetector(
+    threshold=OVERVIEW.scene_threshold, min_scene_len=OVERVIEW.min_scene_samples
+)
 audio = wave.open(str(out / "voice.wav"), "rb")
 rows = []
 prev = None
@@ -19,8 +23,8 @@ while True:
     if not ok:
         break
     i = len(rows)
-    cut = det.process_frame(FrameTimecode(i, 2.0), f)
-    crop = f[15:150, 35:280]
+    cut = det.process_frame(FrameTimecode(i, float(STANDARD.sample_rate)), f)
+    crop = STANDARD.overview_motion.crop(f)
     gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     sat = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)[:, :, 1]
     motion = 0 if prev is None else cv2.absdiff(prev, gray).mean()

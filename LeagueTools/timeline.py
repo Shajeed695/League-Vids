@@ -11,12 +11,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 from audit import audit, calibration, save_checks
+from detectors import BATTLEFIELD, DIGIT, GAMEPLAY, HUD, INVENTORY, SPELL
 from gameplay import DIGITS, interpret, purchase_check, scan
 from hud import ROOT, extract, proxy
+from hud_geometry import STANDARD
 from items import DEFAULT_PATCH, choose, inventories, load_catalog, trinket_ids
 from matches import edit_dir
 from pacing import suggestions
-from pipeline import code, decisions, stage, version, write
+from pipeline import code, decisions, detector_key, stage, version, write
 from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from render import export, probe
@@ -30,15 +32,17 @@ def stamp(t):
     return f"{int(t) // 60:02}:{t % 60:05.2f}"
 
 
-def exact_slots(cap, frame):
+def exact_slots(cap, frame, profile=STANDARD):
     cap.set(cv2.CAP_PROP_POS_FRAMES, frame)
     ok, img = cap.read()
     if not ok:
         raise ValueError(f"Cannot read inventory at {frame}")
-    return cv2.resize(img, (1920, 1080))[983:1048, 1081:1217]
+    return profile.inventory.crop(cv2.resize(img, profile.source_size))
 
 
-def assemble(src, cuts, catalog, rows, duration, events=(), trinkets=None):
+def assemble(
+    src, cuts, catalog, rows, duration, events=(), trinkets=None, profile=STANDARD
+):
     cap = cv2.VideoCapture(str(src))
     shots = []
     prev = None
@@ -56,15 +60,18 @@ def assemble(src, cuts, catalog, rows, duration, events=(), trinkets=None):
                 and first > prev
                 and choose(rows, prev / 60, first / 60, catalog, trinkets=trinkets)
             ):
-                tiles = [exact_slots(cap, prev - 1), exact_slots(cap, first)]
+                tiles = [
+                    exact_slots(cap, prev - 1, profile),
+                    exact_slots(cap, first, profile),
+                ]
                 candidate = choose(
                     rows,
                     prev / 60,
                     first / 60,
                     catalog,
-                    inventories(tiles, catalog),
+                    inventories(tiles, catalog, profile=profile),
                     trinkets,
-                    trinket_ids(tiles, catalog),
+                    trinket_ids(tiles, catalog, profile=profile),
                 )
                 if last - first >= 98:
                     item = candidate
@@ -250,16 +257,23 @@ def main():
     zero = cfg.get("game_zero")
     if zero is None:
         zero = game_zero(read(out / "clock.json"))
+    hud_path = proxy(src, out)
     stage(
         out,
         "hud",
-        [zero, version(out / "hud.mkv"), code("hud"), version(ROOT / "Models/ocr")],
+        [
+            zero,
+            version(hud_path),
+            code("hud"),
+            detector_key(STANDARD, HUD),
+            version(ROOT / "Models/ocr"),
+        ],
         ["samples.json", "slots.npy", "counters.json"],
-        lambda: extract(proxy(src, out), out, zero),
+        lambda: extract(hud_path, out, zero),
     )
     samples = read(out / "samples.json")
     speech = read(out / "speech.json")
-    if abs(len(samples) / 2 - duration) > 1:
+    if abs(len(samples) / STANDARD.sample_rate - duration) > 1:
         raise ValueError("Incomplete HUD scan")
     events = detect(samples, read(out / "counters.json"), zero)
     gameplay = []
@@ -271,6 +285,8 @@ def main():
                 version(out / "hud.mkv"),
                 version(out / "field.avi"),
                 code("gameplay"),
+                detector_key(STANDARD, DIGIT, BATTLEFIELD, SPELL, GAMEPLAY),
+                version(out / "samples.json"),
                 version(DIGITS),
             ],
             ["gameplay.json"],
@@ -280,8 +296,8 @@ def main():
         )
         gameplay = read(out / "gameplay.json")
         events = sorted(events + interpret(gameplay, samples, cfg))
-    valid = [i / 2 for i, row in enumerate(samples) if row[2]]
-    if len(valid) < len(samples) * 0.35:
+    valid = [i / STANDARD.sample_rate for i, row in enumerate(samples) if row[2]]
+    if len(valid) < len(samples) * HUD.min_kda_fraction:
         raise ValueError("HUD profile mismatch. Verify HUD size and KDA visibility.")
     end = cfg.get("end") or min(duration, valid[-1] + 5.5)
     signals = read(out / "signals.json")
@@ -303,6 +319,7 @@ def main():
         [
             version(out / "slots.npy"),
             code("items"),
+            detector_key(STANDARD, INVENTORY),
             patch,
             version(ROOT / "Models/items" / patch),
         ],

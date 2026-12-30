@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -21,6 +22,11 @@ def version(path):
 
 def code(name):
     return hashlib.sha256((TOOLS / f"{name}.py").read_bytes()).hexdigest()
+
+
+def detector_key(profile, *settings):
+    """Track coordinate transforms and the values consumed by this stage."""
+    return signature(code("hud_geometry"), asdict(profile), *map(asdict, settings))
 
 
 def write(path, value):
