@@ -103,7 +103,17 @@ These packages are proposals awaiting creator approval. They are separate from e
 | 2C · Late starts | Reproduce the suspected initial KDA issue before proposing a detector change. | Compare a mid-game opening with existing scores against an observed early score change. Preserve ambiguous action. Seek separate approval for any detector change. |
 | 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |
 
-Longer term, evaluate versioned render plans, reuse of verified complete exports, smaller video segments and reproducible audio finishing. Reserve Match #3 for unseen video-only evaluation before tuning, preferably on another champion. No new match edit is authorised here.
+Longer term, evaluate versioned render plans, reuse of verified complete exports, smaller video segments and reproducible audio finishing. For future timing comparisons, record storage stalls, response times and competing transfers where measurable. Flag affected runs and repeat under comparable conditions before attributing a slowdown to the editor.
+
+### Match #3 editorial intervention baseline
+
+The creator requested this measurement for the next edit. Keep Match #3 unseen until the initial video-only pass, preferably on another champion. The edit itself still needs separate approval.
+
+1. **Preserve the first proposal.** Before tuning or correcting the timeline, save the revision, settings, automatic plan, suggested CSV and review reports privately. Record duration, shot count and join count. Keep calibration corrections separate so their effect on the proposed cuts can be traced.
+2. **Log each intervention.** Keep individual choices and reasons in the match's local `decisions.json`. In the local review notes, link each distinct issue to its source and edit times, how it was found, proposed correction and final outcome. Identify Codex corrections and creator feedback separately. Count one issue once across revisions, even when fixing it moves both sides of a join. Record dismissed warnings separately from accepted changes.
+3. **Measure review effort.** Track active time spent searching footage, checking joins, making corrections and watching the final export. Report creator review time when available. Separate machine processing, storage stalls, waiting and unattended time. Avoid double-counting overlapping activity and mark unavailable timings as unknown.
+4. **Compare the first and approved timelines.** Report unchanged, moved, added and removed boundaries at source-frame precision, total duration change and footage restored or omitted. Count missed gameplay events, clipped commentary or objective cues, pacing changes, transition errors and purchase corrections. Distinguish detector misses from detected events lost during selection and creative preferences. Include examples with source and edit timestamps.
+5. **Review with the creator.** Have a fresh tester check the resulting timeline against confirmed decisions. Record checks that remain unverified, complete the full watch and listen, and ask for feedback on pacing and the longer lead when changing activities. Use this match as a baseline for future comparisons. One match cannot establish general editorial accuracy.
 
 ### Phase B implementation plan
 
