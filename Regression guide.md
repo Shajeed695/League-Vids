@@ -2,7 +2,16 @@
 
 [Confirmed expectations](LeagueTools/expectations.json) give the exact source times and listening notes. [Synthetic shots](LeagueTools/test_public.py) supply a separate candidate cut list for each match. The public suite compares them without opening a recording. Its dummy filenames and broad time bounds carry no information about real excerpt boundaries.
 
-At 60 fps, round each source time to the nearest frame. Include the first frame and exclude the end frame. Each **keep** range must fit in one shot. **Entry** bounds the opening frame. **Plain** prohibits effects on internal skips. **Omit** checks picture overlap in final mode. **Popup** checks item identity at a matching join within one frame on each side. The public test requires that the Pickaxe check actually runs.
+At 60 fps, round each source time to the nearest frame. Include the first frame and exclude the end frame of each shot. Each **keep** range must fit in one shot. **Entry** allows both endpoints for the opening frame. **Plain** prohibits effects on internal skips. **Omit** checks picture overlap in final mode.
+
+Each purchase rule produces one row. Read its reason alongside the source frames and edit time.
+
+| Rule | Covered | Review |
+| --- | --- | --- |
+| `popup` | A positive gap matches both expected boundaries within one frame and the incoming shot has the expected item. | The join or icon is missing, the item differs, or the same item appears again on a later return inside the excerpt. |
+| `no_popup` | The plan retains footage in the window and no icon is attached to a cut leaving within its bounds. | The whole window is missing or an icon appears at a cut leaving within the window, including either endpoint. |
+
+The visible-shop test uses a separate synthetic plan. Verify actual purchase visibility and possible repeat purchases by watching the footage. The Pickaxe join is a fixture check even in final mode. An intentionally later episode return will need review.
 
 The tables describe editorial acceptance. A covered frame range still needs the listening or picture check in the last column.
 

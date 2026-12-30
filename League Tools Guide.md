@@ -159,9 +159,15 @@ Use a full-match plan with original source frames. The example deliberately chec
 .\.league-env\Scripts\python.exe LeagueTools\regression.py 2 "Regression/Match #2/historical-plan.json" --final
 ~~~
 
+Add `--strict` to print the same JSON and exit with code 1 if any row needs **review**. Manual listening and picture checks alone do not trigger that exit. The historical example has known discrepancies, so expect a nonzero result in strict mode. Without this flag a successful command only means the comparison ran.
+
+The hidden Pickaxe test looks for a cut from 241.1 to 262 seconds. A missing join now produces a review row even if the episode deliberately returns later. Keep the later editorial return and check the fixture separately. Do not move the episode cut just to satisfy that test.
+
 The command verifies local fixture checksums and compares plan.json shots with the confirmed timeline in LeagueTools/expectations.json. Match #2 clip 13 must be omitted in full for --final. Separately check visible purchase suppression with the shop visit retained. For Match #2 clip 14 compare the live plan before the replay overlay. Follow the local README for audiovisual checks. Times in the file are source seconds converted to 60 fps frames. Results include original and excerpt-local frames and edit seconds. **covered** means the specified frame test passed. **review** means inspect a discrepancy. **manual** identifies checks requiring footage or audio. For example, --final checks unwanted reaction follow-ups against picture ranges, so verify any mic-only removal by ear. The checker never changes edits or promotes historical cuts into expected output.
 
 ## Local setup and tests
+
+Keep the editor, tests and CI on Python 3.12. The 3.15 migration was cancelled after dependency checks. See the [compatibility notes](Design%20Decisions.md#16-technology-choices-to-revisit-only-with-evidence) before trying another upgrade. Editing requires no live telemetry recorder.
 
 The current installation uses Python 3.12, the packages in LeagueTools/requirements.txt, FFmpeg and FFprobe on PATH, Faster-Whisper tiny.en in Models/tiny.en, Systran/faster-whisper-base.en in Models/base.en for optional retries and English EasyOCR weights in Models/ocr. The environment, media and model caches are intentionally excluded from Git. On another PC these must be installed separately. To refresh the item data for a different patch, change the version below and in settings.json. This fetches only Riot's public catalog and sprite sheets.
 

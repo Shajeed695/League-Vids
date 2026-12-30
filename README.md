@@ -53,6 +53,8 @@ A quiet stretch may contain the setup for a joke. A missed HUD reading may hide 
 
 ## Measurements and limits
 
+The two private regression collections both feature Ambessa. They exercise specific editorial decisions, leaving generalisation to other champions and HUD layouts open. The [development roadmap](Development%20Roadmap.md#recommended-development-order) proposes a detector audit and independent benchmarks. The current editor works from recordings without a live game connection.
+
 In a [local benchmark](Development%20Roadmap.md#status-and-baseline), a 13-second shop preview took 35.96 seconds cold and 7.40 seconds with cached analysis and segments. This single example cannot predict whole-match performance. Fresh detection accuracy, speech meaning, cue endings and replay framing require private recordings and human review.
 
 Before pushing, inspect `git diff --cached` and run `python LeagueTools/check_public.py` from the root. It checks indexed paths against allowed file types and locations. Review contents separately, including text in allowed files. CI runs after a push and cannot undo disclosure.

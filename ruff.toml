@@ -1,0 +1,4 @@
+# Windows can resolve the private Regression folder as the regression module.
+# Keep the same import grouping in checkouts with and without private fixtures.
+[lint.isort]
+known-first-party = ["regression"]

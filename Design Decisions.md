@@ -172,3 +172,47 @@ Keep the confirmed rules in expectations.json and maintain a separate synthetic 
 The public suite uses synthetic frames and inventory observations. It can run without speech models, OCR weights or recorded samples. Keep the visible purchase check separate from the final omission of clip 13. A one-frame reaction loss, an unwanted effect or a duplicate icon should trigger review even when the MP4 itself is valid.
 
 Ignore private outputs locally and check the Git index before pushing. Adding a public document or data file requires reviewing its contents and updating the allowed paths in check_public.py. The workflow reports the number of unexpected paths without echoing private filenames. It uploads no test artefacts. Path checks cannot detect sensitive content pasted into an allowed file.
+
+## 12. Regression reporting
+
+An expected hidden purchase needs evidence of both the join and the item. Previously the checker only reported matches it found, so a missing join looked like a clean comparison. Report one outcome per purchase rule. For a visible purchase, omitting the entire shop window cannot demonstrate that the renderer suppressed a duplicate icon. Keep this separate from the final omission of clip 13.
+
+Convert times to source frames before applying tolerances. Preserve normal report generation for historical plans with known discrepancies. Use optional strict exit codes when a caller needs automated failure detection. Manual rows remain outstanding editorial work even when the process exits successfully.
+
+## 13. Game data and visual evidence
+
+**Proposal for investigation.** The existing editor uses a saved video and Riot's patch-specific Data Dragon item catalogue. The [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api_live-client-data-api) could supply independent observations during future matches. Inspect the available fields and applicable Riot policies before building or distributing an integration. No recorder is required for the existing workflow.
+
+If approved, trial a read-only local recorder alongside OBS. Save a private JSONL file linked to the recording, retaining only required fields. Exclude player identifiers, raw responses and logs from Git and CI. Record game time, local monotonic capture time, event IDs where available and gaps in collection. Estimate the mapping to video time from multiple shared landmarks near the start, middle and end. Measure offset, drift and uncertainty before converting observations to source frames. Mark unreliable intervals and fall back to the video.
+
+The first trial should compare observations without altering the plan. A score increase can narrow the search for a last hit. It cannot establish when the attack began or when the gold faded. Inventory snapshots can support item identification but may miss an undo between samples. Check the actual outgoing and incoming frames for visibility. Preserve visual checks for camera context, close escapes and ability timing, and listen for reactions and cue endings. Never treat absent events as permission to cut.
+
+Use game data to cross-check video-only detection where the fields are reliable. Evaluate a combined detector against independent labels to avoid counting its own inputs as proof. See the [validation plan](Development%20Roadmap.md#validation-across-matches).
+
+## 14. Settings, data models and timeline ownership
+
+**Proposed boundaries.** Separate measurable editorial preferences, detector thresholds and HUD geometry. Keep situational judgement in the guidelines. Document units, allowed ranges, defaults, evidence for each threshold and how a match override takes precedence. Start with the existing 16:9 layout. Test scaling and anchor alignment before introducing more profiles. When alignment is uncertain, show the affected regions for review and preserve ambiguous footage.
+
+Introduce typed records incrementally for observations, events, speech, shots, purchases and settings. Validate JSON at boundaries and add static checks as modules become typed. Preserve existing settings, CSV precedence and decision history. Test old files and malformed inputs before changing formats.
+
+Today the pipeline assembles shots and writes a report. A CSV override can cause transitions and purchases to be recalculated. A future versioned render plan could preserve source identity, frame rate, frame ranges, stable shot IDs, effects, replays, captions, audio changes and approval state. Link each retained shot and omitted gap to supporting evidence, uncertainty and manual reasons. Keep a generated suggestion distinct from a creator-approved decision.
+
+Before adopting the format, reload a saved plan without running detection. Compare frame boundaries, joins, purchases, audio timing and rendered samples with the original. Change one effect and verify unrelated shots stay unchanged. Reject incompatible source files and unsupported schema versions clearly.
+
+## 15. Learning from reviews
+
+**Proposed workflow.** Keep routine calculations in tested scripts. Direct Codex review towards conflicting evidence, jokes, ambiguous fights and creative choices. Compare review effort and missed issues before reducing any inspection. Preserve the full final watch and listen.
+
+Record recurring feedback locally with match, clip, source and edit times, issue, requested change, context and approval. Promote a general rule only after creator confirmation. Use approved Match #2 previews 06 and 09 as the first pacing examples. Measure attack-to-entry timing, kill-to-exit holds, plate payouts, fight buildup, reaction pauses and travel separately. A whole-video average hides the difference between fast farming cuts and continuous fights.
+
+Compare additional supplied references only where a decision remains unclear. Validate selective replay and subtitle work against clip 14, including both champions at landing and uninterrupted live audio. Extend audio checks for silent or duplicated stems, clipping, level changes and sync. Keep the combined, mic and game tracks. A dedicated Discord track is useful if voice chat is recorded.
+
+## 16. Technology choices to revisit only with evidence
+
+| Choice | Recommendation and reason to reconsider |
+| --- | --- |
+| Python | Retain 3.12. The cancelled 3.15 trial could not resolve ONNX Runtime for Faster-Whisper and the scikit-image build for EasyOCR failed. Recheck compatibility in mid-2027 and aim to migrate before mid-2028 if the full stack passes. These are proposed review dates. |
+| OCR | Keep EasyOCR and specialised templates. Benchmark PaddleOCR on identical labelled HUD crops only if OCR remains a bottleneck. Compare exact readings, false detections, misses, runtime, memory and installation cost. |
+| Rendering | Retain Python and FFmpeg. Reconsider Remotion only if complex recurring graphics justify a second runtime. Avoid automatic effects based solely on kill count. |
+| Project layout | Retain permanent match folders, existing scripts and the HTML review workflow. Defer a folder rewrite, graphical preset editor and multiple styles until a concrete workflow needs them. |
+| Custom training and autonomy | Collect diverse labelled failures before considering a custom model. Keep human review of creative decisions and separate authorisation for publishing. |

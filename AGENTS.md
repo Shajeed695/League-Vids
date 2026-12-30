@@ -12,6 +12,8 @@ For development tasks, read the [Development Roadmap](Development%20Roadmap.md) 
 
 Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
+**Recommended next investigation** — See the [development order](Development%20Roadmap.md#recommended-development-order) and [design proposals](Design%20Decisions.md#13-game-data-and-visual-evidence). Audit HUD assumptions alongside optional Riot game data before choosing detectors to rewrite. Preserve video-only editing and keep any future telemetry private. The proposals do not authorise implementation, live collection or a new match edit.
+
 ## Working environment
 
 - Windows PowerShell, repository root `C:\Users\Shajeed\Videos\League Vids`. Run `git status -sb` and inspect local changes before editing. The remote is [Shajeed695/League-Vids](https://github.com/Shajeed695/League-Vids), branch `main`. Check the current revision with `git log -1`.

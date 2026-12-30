@@ -6,7 +6,7 @@ import subprocess
 PUBLIC = re.compile(
     r"(?:(?:README|AGENTS|Design Decisions|Development Roadmap|Regression guide"
     r"|League Editing Guidelines|League Tools Guide)[.]md"
-    r"|[.]gitignore|League Edit[.]cmd|[.]github/workflows/public[.]yml"
+    r"|[.]gitignore|ruff[.]toml|League Edit[.]cmd|[.]github/workflows/public[.]yml"
     r"|LeagueTools/(?:[a-z_0-9]+[.]py|requirements(?:-ci)?[.]txt"
     r"|(?:digits|expectations)[.]json))"
 )

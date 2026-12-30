@@ -1,26 +1,71 @@
 # Development roadmap
 
-**Current work** — The creator approved 3A and 3B after Match #2. The revised 3B covers pacing and audio. The original farming proposal moves to 3C and advanced interpretation to 3D. The first 3C review prompts are available. Automatic precision cuts and 3D remain deferred.
+**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. The regression reporting fixes passed local verification. The next recommended investigation combines the HUD audit with a feasibility study of Riot's Live Client Data API. Automatic precision cuts and 3D remain deferred.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
 Read [Design Decisions](Design%20Decisions.md) for current and proposed weights, timing, champion exceptions and examples. The [editing guidelines](League%20Editing%20Guidelines.md) define the desired result. The [tools guide](League%20Tools%20Guide.md) describes what runs today.
 
+## Recommended development order
+
+The creator requested this plan for review. Each implementation still needs approval. The work below complements the existing numbered editorial phases. Start with evidence that could change the design before investing in new detectors or reorganising the code.
+
+| Order | Work | Decision or evidence needed to proceed |
+| --- | --- | --- |
+| 1 | Audit HUD assumptions and available game data together | Produce the detector inventory below. Identify which failures require better visual analysis and which could benefit from game data. |
+| 2 | Establish benchmarks and trial optional local recording of game data | Start a video-only baseline now. If approved, measure synchronisation and data quality before using any observations in an edit. |
+| 3 | Centralise validated settings and improve calibration | Preserve current results on the standard layout. Detect unsupported layouts, report uncertainty and verify a second configuration. |
+| 4 | Improve data models, decision explanations and rendering reproducibility | Refactor in small steps. Demonstrate equivalent timelines and exports, then test re-rendering a saved plan without fresh analysis. |
+| 5 | Expand editorial assistance using the measured gaps | Evaluate farming, audio, replay and caption suggestions against creator-approved examples. Revisit automatic cuts and 3D only after further evidence and approval. |
+
+### First deliverable — detector and code audit
+
+For each detector, record the file and function, input dimensions, coordinate system, fixed regions, thresholds and units, rationale, known failure example, available alternative evidence and fallback. Trace each observation through planning, review and rendering. Rank findings by risk to retained footage, frequency, implementation cost and testability.
+
+- Start with the HUD crops in `hud.py`, spell centres and templates in `gameplay.py`, clock OCR in `analyze.py` and inventory comparisons in `items.py` and `timeline.py`. Distinguish source pixels from positions within resized crops. Check resolution, HUD scale, aspect ratio, patch and champion-specific assumptions separately.
+- For each proposed game field, document whether it is an event, a sampled value or unavailable. Check clock, KDA, deaths and respawns, inventory, gold, CS, levels, spells, objectives and game end. Verify actual payloads before claiming coverage. See [design decisions](Design%20Decisions.md#13-game-data-and-visual-evidence).
+- Trace data passed between modules, duplicated rules, untested branches, false passes, repeated decoding and cache invalidation. Inspect `planner.plan`, `timeline.main` and `render.export` first, then `quality.inspect`, `pacing.suggestions` and `review.package`. Split separate responsibilities where isolated tests would help. Function length alone is a poor reason to rewrite working code.
+
+### Validation across matches
+
+Both current collections feature Ambessa. Keep them as regression examples. Seek additional champions, roles, patches, match lengths and HUD settings, including a match with a different champion before expanding 3C. Record which combinations were actually tested. Split calibration and evaluation by whole match so neighbouring frames cannot leak between sets.
+
+| Question | Proposed measurement |
+| --- | --- |
+| Which events are missed or invented? | Label positives and quiet counterexamples independently. Set a matching tolerance per event in advance. Match observations one-to-one and report sample counts, false positives, misses, precision, recall and timing error by detector and match. |
+| Does game data help? | Compare video alone and combined evidence on the same held-out recordings. Check a manually labelled sample, including disagreements. Test absent data, delayed samples, pauses, clock drift and reconnects. Require unchanged video-only behaviour when the extra file is missing. |
+| Does a change improve an edit? | Count clipped reactions, lost plays, duplicate icons and unnecessary warnings. Record accepted corrections, review time and examples with source and edit timestamps. Keep the full watch-through. |
+| What does it cost? | Compare cold and warm full-match time, peak memory, storage and render reuse on the same hardware. Profile redundant work before trying GPU acceleration. Report model usage only when measurable. |
+
+### Reproducibility and project presentation
+
+After the audit, prioritise a repeatable clean Windows setup with model checks, a small public end-to-end demonstration using synthetic or explicitly cleared inputs, and benchmark summaries with limitations. Keep the lightweight Ubuntu checks. Separate editor portability from CI coverage. Consider a CI badge and a release package once the documented install and demonstration are repeatable. A full GUI and additional launchers are lower priority.
+
+For a portfolio, document the creator's design decisions, validation and implementation contributions accurately, including AI assistance. Use a reproducible failure and its fix to explain a trade-off. A small independently implemented and tested component would provide direct evidence of programming ability.
+
 ## Regression timeline confirmation
 
 Match #1 clips 01–08 confirmed. The creator chose the level-three prediction as the gank entry and the first reset exit about one second after “too expensive”, before “But”. These replace the earlier draft timings for final review. Keep the historical fixture files and earlier validation results intact. Match #2 clips 01–13 confirmed. Clip 09 preview 2 is approved for wave clear, tower plates, enemy interaction and reaction pacing. For 3C protect every plate from the preceding hit until the gold starts fading just past its apex. The creator preferred clip 06 preview 2. For 3C, check that each entry precedes the cast and each kill has time to register. Keep attacks together when a cut would compromise either side. The 241.1–262 Pickaxe check uses a fixture-only return. The actual edit should return later. Omit all of clip 13. Keep the visible purchase example separate from this final timeline. Check the missed Hydra explanation at 770.96–776.42 and incomplete Clip 07 coverage at 923.817–941.183 on the cached Match #1 rough plan. Defer classification of rambling.
+
+## Regression reporting checks
+
+The creator prioritised reliable comparison reports before wider code changes. Missing joins, mismatched items, possible duplicate icons and absent visible-shop footage now produce explicit review rows. Public tests check expected totals and individual ranges. See the [case guide](Regression%20guide.md) for tolerances and the [tools guide](League%20Tools%20Guide.md#regression-timelines) for strict mode.
+
+The first independent run passed 50 tests and 141 additional assertions. Match #2 passed all 38 checksum entries. Normal and strict comparisons produced identical reports with 26 covered, 23 review and 14 manual rows. The Pickaxe appeared once at edit 230.1 seconds. The old plan already had that join, so synthetic missing-join tests demonstrate the fix. Strict mode exited 1 on this historical plan and 0 on a clean comparison with manual checks. Initial lint found inconsistent import grouping across environments.
+
+After explicitly grouping the regression import, a fresh retest passed all 50 tests without skips, the purchase cases, strict CLI checks and historical comparison. Ruff 0.17.8 passed locally and in a temporary public copy. The public path check accepted ruff.toml. The updated code has yet to run under hosted CI with its pinned Ruff version.
 
 ## Additional replay regression
 
 Match #2 clip 14 supplements the original 21 confirmed timelines. The live plan protects the fight and explanation. Review zoom timing, landing visibility, captions and uninterrupted audio on a future render. Neither previous preview is the expected output.
 
-## After all 21 regression timelines are confirmed
+## Public repository baseline
 
-**Repository follow-up.** All 21 editorial decisions are confirmed. The [public setup](README.md), [case guide](Regression%20guide.md), synthetic timelines, indexed-path check and [Actions workflow](.github/workflows/public.yml) are implemented locally. Hosted validation remains pending. Keep the acceptance criteria below for subsequent changes.
+**Repository follow-up.** All 21 editorial decisions are confirmed. The [public setup](README.md), [case guide](Regression%20guide.md), synthetic timelines, indexed-path check and [Actions workflow](.github/workflows/public.yml) shipped in 66b9b17. The [first Ubuntu run](https://github.com/Shajeed695/League-Vids/actions/runs/52784280604) passed. Keep the acceptance criteria below for subsequent changes.
 
 The first public-only Windows copy passed 47 tests with the local Python environment. Extending the reaction by one frame failed the positive comparison. A forced private JSON file failed the path check. Ruff found a pre-existing import grouping error in test_updates.py, now corrected. The checksum-verified Match #2 historical final comparison produced 26 covered, 23 review and 14 manual rows. These are individual checks on an older plan, not 63 independent clips.
 
-Independent retest passed Ruff and all 47 tests without skips in clean Windows copies using both the editing environment and the pinned CI packages. The four public timeline and privacy tests also passed with site packages disabled. All 11 sampled private paths were ignored and a forced Review.md was rejected. The remaining validation is a hosted Ubuntu run and a deliberate failure on a disposable branch after publication is authorised.
+Independent retest passed Ruff and all 47 tests without skips in clean Windows copies using both the editing environment and the pinned CI packages. The four public timeline and privacy tests also passed with site packages disabled. All 11 sampled private paths were ignored and a forced Review.md was rejected. A deliberate failure on a disposable hosted branch remains unverified.
 
 1. **Public regression documentation and sanitised fixtures.** Document the purpose, expected behaviour and acceptance criteria for each case. Reuse the confirmed expectations in `LeagueTools/expectations.json`. Review example manifests, anonymised detector observations and benchmark summaries for personal details before including them.
 2. **Private media safeguards.** Keep the local regression collections intact and ignored by default. Track only reviewed public files. Verify that video, audio, HUD and battlefield samples, transcripts, raw analysis caches and private edit decisions stay out of Git and CI artefacts.
