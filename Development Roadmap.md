@@ -10,6 +10,10 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 
 Match #1 clips 01–08 confirmed. The creator chose the level-three prediction as the gank entry and the first reset exit about one second after “too expensive”, before “But”. These replace the earlier draft timings for final review. Keep the historical fixture files and earlier validation results intact. Match #2 clips 01–13 confirmed. Clip 09 preview 2 is approved for wave clear, tower plates, enemy interaction and reaction pacing. For 3C protect every plate from the preceding hit until the gold starts fading just past its apex. The creator preferred clip 06 preview 2. For 3C, check that each entry precedes the cast and each kill has time to register. Keep attacks together when a cut would compromise either side. The 241.1–262 Pickaxe check uses a fixture-only return. The actual edit should return later. Omit all of clip 13. Keep the visible purchase example separate from this final timeline. Check the missed Hydra explanation at 770.96–776.42 and incomplete Clip 07 coverage at 923.817–941.183 on the cached Match #1 rough plan. Defer classification of rambling.
 
+## Additional replay regression
+
+Match #2 clip 14 supplements the original 21 confirmed timelines. The live plan protects the fight and explanation. Review zoom timing, landing visibility, captions and uninterrupted audio on a future render. Neither previous preview is the expected output.
+
 ## After all 21 regression timelines are confirmed
 
 **Planned follow-up.** Make the testing approach reproducible from a fresh clone while keeping all actual recordings and excerpts private. All 21 editorial decisions are confirmed. Implementation remains pending.
