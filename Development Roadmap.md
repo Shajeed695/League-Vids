@@ -16,7 +16,11 @@ Match #2 clip 14 supplements the original 21 confirmed timelines. The live plan 
 
 ## After all 21 regression timelines are confirmed
 
-**Planned follow-up.** Make the testing approach reproducible from a fresh clone while keeping all actual recordings and excerpts private. All 21 editorial decisions are confirmed. Implementation remains pending.
+**Repository follow-up.** All 21 editorial decisions are confirmed. The [public setup](README.md), [case guide](Regression%20guide.md), synthetic timelines, indexed-path check and [Actions workflow](.github/workflows/public.yml) are implemented locally. Hosted validation remains pending. Keep the acceptance criteria below for subsequent changes.
+
+The first public-only Windows copy passed 47 tests with the local Python environment. Extending the reaction by one frame failed the positive comparison. A forced private JSON file failed the path check. Ruff found a pre-existing import grouping error in test_updates.py, now corrected. The checksum-verified Match #2 historical final comparison produced 26 covered, 23 review and 14 manual rows. These are individual checks on an older plan, not 63 independent clips.
+
+Independent retest passed Ruff and all 47 tests without skips in clean Windows copies using both the editing environment and the pinned CI packages. The four public timeline and privacy tests also passed with site packages disabled. All 11 sampled private paths were ignored and a forced Review.md was rejected. The remaining validation is a hosted Ubuntu run and a deliberate failure on a disposable branch after publication is authorised.
 
 1. **Public regression documentation and sanitised fixtures.** Document the purpose, expected behaviour and acceptance criteria for each case. Reuse the confirmed expectations in `LeagueTools/expectations.json`. Review example manifests, anonymised detector observations and benchmark summaries for personal details before including them.
 2. **Private media safeguards.** Keep the local regression collections intact and ignored by default. Track only reviewed public files. Verify that video, audio, HUD and battlefield samples, transcripts, raw analysis caches and private edit decisions stay out of Git and CI artefacts.

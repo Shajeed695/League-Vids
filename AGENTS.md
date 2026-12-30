@@ -44,10 +44,26 @@ Keep `matches.sqlite3` in the project root even after deleting footage. This loc
 - Inspect `gameplay.json`, the events in `plan.json` and the pacing panel in Review.html. Confirm Flash slot, R behaviour and track assignments for each match. Look for missed activation countdowns and cuts through farm or level sounds. Never infer safety from an empty detector result. Pacing and gold checks need human review. Apply approved microphone choices through the existing mix settings only after listening to isolated stems.
 - Keep timing and storage notes alongside benchmarks in the local match folder. Describe unavailable usage metrics honestly.
 
+## Model allocation
+
+Use these creator-approved defaults when the models and reasoning controls are available. The primary agent owns the plan, acceptance criteria and final review.
+
+| Responsibility | Preferred model | Reasoning |
+| --- | --- | --- |
+| Planning, architecture, algorithm design and complex debugging | Primary agent (GPT-6.3 Astra) | High |
+| Editorial judgement and computer vision strategy | Primary agent | Medium to high |
+| Implementation from an agreed design | GPT-6.2 Sol | Medium |
+| Routine fixes and refactoring | GPT-6.2 Sol | Low to medium |
+| Independent tests and retests | Fresh GPT-6.1 Sol | Medium |
+| Documentation, authorised Git operations and housekeeping | Primary agent | Low |
+| Final quality review | Primary agent | As needed |
+
+Keep routine documentation, Git and housekeeping work with the primary agent. Handle tiny code changes directly when delegation would cost more effort than it saves. For larger changes, give the implementer a focused brief with the relevant files, constraints and expected results. Bring difficult failures back to the primary agent for diagnosis. If a preferred model is unavailable, choose a suitable available model and preserve tester independence. The testing rules below apply regardless of who implements a change.
+
 ## Independent testing
 
 - Before testing code or scripts, define pass criteria from the creator's intended outcome. Specify inputs, observable results, relevant tolerances and a counterexample. For example, a long travel skip must stay plain while an eligible death-screen skip gets a transition. Check the rendered effect when testing the renderer.
-- Delegate each test round, including retests after fixes, to a fresh agent with no inherited conversation. Prefer an older, lighter coding model such as `gpt-6.1-sol` when available. Provide requirements, criteria, files, commands and constraints. Invite additional edge cases. Keep test outputs temporary and preserve existing edits.
+- Delegate each test round, including retests after fixes, to a fresh agent with no inherited conversation using the allocation above. Provide requirements, criteria, files, commands and constraints. Invite additional edge cases. Keep test outputs temporary and preserve existing edits.
 - The tester runs checks independently and reports pass, fail or unverified for each criterion with evidence and reproduction steps. Report defects without changing the implementation or weakening criteria. A successful command alone cannot establish editorial correctness.
 - The implementing agent reviews findings, fixes failures and requests fresh verification. Disclose unavailable independent testing, blocked checks and any remaining audiovisual review. Never count an unverified criterion as passed.
 - After a failure, fix it and retest with a new agent using the same success criteria. If it fails again, try up to two more fix and retest rounds. Then isolate or disable the unreliable behaviour, continue other work and list each unresolved script, failed criterion and practical fallback in the final report. Preserve evidence for the next session.

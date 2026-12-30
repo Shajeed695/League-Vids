@@ -164,3 +164,11 @@ An early invade can move the opening without moving the start of lane. Count the
 The audit rechecks selected frames, including CSV plans that bypass automatic protection. It flags silent sections inside protected footage separately from proposed travel cuts. A confirmed objective sound may exceed the estimated banner window. Preserve the source interval with cue_ranges and inspect overrides. Keep uncertain remote cues in the rough cut. Sound recognition from the waveform and automatic camera interpretation remain open research.
 
 CS and announcements are anchors for human review. Grouping reduces searching without authorising cuts between observations. The comparison tool converts draft seconds to source frames and reports local offsets. A missing required range is actionable even if the export passes technical QC. A complete range still needs listening for speech and effects. Use the approved editorial rules to assess examples, never the flawed historical cut itself.
+
+## 11. Public regression checks
+
+Keep the confirmed rules in expectations.json and maintain a separate synthetic candidate in test_public.py. Generating the candidate from those same rules would let a mistaken timing change update both sides of the test. Broad dummy clip bounds avoid copying private manifests. Only the checksum-verified local run validates real offsets.
+
+The public suite uses synthetic frames and inventory observations. It can run without speech models, OCR weights or recorded samples. Keep the visible purchase check separate from the final omission of clip 13. A one-frame reaction loss, an unwanted effect or a duplicate icon should trigger review even when the MP4 itself is valid.
+
+Ignore private outputs locally and check the Git index before pushing. Adding a public document or data file requires reviewing its contents and updating the allowed paths in check_public.py. The workflow reports the number of unexpected paths without echoing private filenames. It uploads no test artefacts. Path checks cannot detect sensitive content pasted into an allowed file.
