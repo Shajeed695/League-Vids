@@ -6,6 +6,7 @@ from statistics import median
 import numpy as np
 from detectors import EVENT
 from hud_geometry import STANDARD
+from regions import in_game
 
 
 def game_zero(clock):
@@ -30,7 +31,8 @@ def resets(samples):
     # Fit the normal eight-second or Baron four-second countdown, tolerating
     # occlusion by the shop. A cancelled channel should not unlock big cuts.
     result = []
-    for i, (_, fill, _) in enumerate(samples):
+    for i, sample in enumerate(samples):
+        fill = sample[1]
         if fill < EVENT.recall_start:
             continue
         for seconds in EVENT.recall_seconds:
@@ -80,9 +82,10 @@ def detect(samples, counters, zero):
     hp = np.array([r[0] for r in samples])
     last = -10
     empty = EVENT.empty_samples
-    for i, (h, _, valid) in enumerate(samples):
+    for i, sample in enumerate(samples):
+        h = sample[0]
         t = i / STANDARD.sample_rate
-        if t < zero or not valid:
+        if t < zero or not in_game(sample):
             continue
         if (
             h == 0
@@ -90,6 +93,7 @@ def detect(samples, counters, zero):
             and hp[i - 1] > 0
             and i + empty <= len(hp)
             and not hp[i : i + empty].any()
+            and all(map(in_game, samples[i : i + empty]))
         ):
             if not any(
                 k == "death" and abs(s - t) < EVENT.death_match_seconds
@@ -101,6 +105,7 @@ def detect(samples, counters, zero):
             and h
             and i >= empty
             and not hp[i - empty : i].any()
+            and all(map(in_game, samples[i - empty : i]))
         ):
             events.append((t, "respawn", "health restored"))
         if (

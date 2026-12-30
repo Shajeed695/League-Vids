@@ -21,6 +21,7 @@ from pacing import suggestions
 from pipeline import code, decisions, detector_key, stage, version, write
 from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
+from regions import in_game
 from render import export, probe
 
 
@@ -213,6 +214,15 @@ def join_preview(shots, indices):
     return result
 
 
+def gameplay_end(samples, duration, override=None):
+    valid = [i for i, sample in enumerate(samples) if in_game(sample)]
+    if not valid or len(valid) < len(samples) * HUD.min_gameplay_fraction:
+        raise ValueError(
+            "HUD profile mismatch. Verify HUD scale, KDA and bottom HUD visibility."
+        )
+    return override or min(duration, valid[-1] / STANDARD.sample_rate + 5.5)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
@@ -265,7 +275,10 @@ def main():
             zero,
             version(hud_path),
             code("hud"),
-            detector_key(STANDARD, HUD),
+            code("regions"),
+            code("gameplay"),
+            version(DIGITS),
+            detector_key(STANDARD, HUD, DIGIT),
             version(ROOT / "Models/ocr"),
         ],
         ["samples.json", "slots.npy", "counters.json"],
@@ -296,10 +309,7 @@ def main():
         )
         gameplay = read(out / "gameplay.json")
         events = sorted(events + interpret(gameplay, samples, cfg))
-    valid = [i / STANDARD.sample_rate for i, row in enumerate(samples) if row[2]]
-    if len(valid) < len(samples) * HUD.min_kda_fraction:
-        raise ValueError("HUD profile mismatch. Verify HUD size and KDA visibility.")
-    end = cfg.get("end") or min(duration, valid[-1] + 5.5)
+    end = gameplay_end(samples, duration, cfg.get("end"))
     signals = read(out / "signals.json")
     if args.csv:
         with args.csv.open(encoding="utf-8-sig") as f:

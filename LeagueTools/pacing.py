@@ -4,6 +4,7 @@ import re
 from math import ceil
 
 from planner import merge, speech_windows
+from regions import in_game
 
 FIGHT = {
     "kill",
@@ -194,7 +195,7 @@ def suggestions(
                 if (
                     i < min(int(b * 2), len(signals), len(samples))
                     and samples[i][0] > 0
-                    and samples[i][2]
+                    and in_game(samples[i])
                     and not samples[i][1]
                     and signals[i][2] < 40
                     and 3 < signals[i][0] < 45

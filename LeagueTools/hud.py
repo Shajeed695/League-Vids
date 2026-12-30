@@ -8,8 +8,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 from detectors import HUD
+from gameplay import number
 from hud_geometry import STANDARD
 from pipeline import read, write
+from regions import in_game, supported
 
 FILTER = STANDARD.filter
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,31 +150,47 @@ def measure(path, offset, profile=STANDARD):
         fields = (
             kda_fields(frame, profile) if t >= offset - HUD.kda_lead_seconds else None
         )
-        samples.append(
-            [health(frame, profile), recall(frame, profile), int(fields is not None)]
-        )
+        sample = [
+            health(frame, profile),
+            recall(frame, profile),
+            int(fields is not None),
+        ]
+        if fields is None and t >= offset - HUD.kda_lead_seconds:
+            green = frame[:, :, 1]
+            level = number(profile.level.crop(green), "level")
+            gold = number(profile.gold.crop(green), "gold")
+            evidence = {
+                "health": bool(sample[0] > 0),
+                "level": level is not None and level > 0,
+                "gold": gold is not None,
+            }
+            if supported(evidence):
+                sample.append(evidence)
+        samples.append(sample)
         icons.append(profile.inventory_proxy.crop(frame).copy())
-        if fields is None:
-            continue
+        if fields is not None:
+            if (
+                prev is None
+                or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2)))
+                > HUD.kda_difference
+            ):
+                prev = fields
+                new_at = t
+            elif t - new_at >= HUD.stable_seconds and (
+                last is None
+                or np.max(cv2.absdiff(fields, last).mean(axis=(1, 2)))
+                > HUD.kda_difference
+            ):
+                delta = (
+                    []
+                    if last is None
+                    else cv2.absdiff(fields, last).mean(axis=(1, 2)).round(1).tolist()
+                )
+                changes.append([new_at, delta, profile.kda_ocr.crop(frame).copy()])
+                last = fields
         if (
-            prev is None
-            or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2))) > HUD.kda_difference
-        ):
-            prev = fields
-            new_at = t
-        elif t - new_at >= HUD.stable_seconds and (
-            last is None
-            or np.max(cv2.absdiff(fields, last).mean(axis=(1, 2))) > HUD.kda_difference
-        ):
-            delta = (
-                []
-                if last is None
-                else cv2.absdiff(fields, last).mean(axis=(1, 2)).round(1).tolist()
-            )
-            changes.append([new_at, delta, profile.kda_ocr.crop(frame).copy()])
-            last = fields
-        if (
-            t - since >= HUD.banner_spacing_seconds
+            in_game(sample)
+            and t - since >= HUD.banner_spacing_seconds
             and banner(frame, profile) > HUD.banner_pixels
         ):
             candidates.append((t, profile.banner_ocr.crop(frame).copy()))

@@ -9,6 +9,7 @@ from hud_geometry import STANDARD
 from items import choose
 from pipeline import write
 from planner import cues, lane_start, reset_skip, speech_windows
+from regions import in_game
 
 
 def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, patch):
@@ -18,7 +19,9 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         for s in streams
         if s["codec_type"] == "audio"
     ]
-    valid = [i for i, s in enumerate(samples) if s[2]]
+    valid = [i for i, s in enumerate(samples) if in_game(s)]
+    kda_count = sum(bool(s[2]) for s in samples)
+    fallback = len(valid) - kda_count
 
     def fraction(data):
         return round(
@@ -26,6 +29,12 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         )
 
     checks = []
+    if fallback:
+        first = next(i for i in valid if not samples[i][2])
+        checks.append(
+            f"Bottom HUD supported {fallback} samples without KDA, first at "
+            f"{first / STANDARD.sample_rate}s. Verify missed scores and the game ending."
+        )
     if not cfg.get("patch"):
         checks.append("Default catalogue selected. Verify the recorded patch.")
     if fraction(rows) < 0.25:
@@ -64,7 +73,9 @@ def calibration(streams, cfg, samples, rows, trinkets, events, signals, track, p
         routine_r=cfg.get("routine_r", False),
         casts=counts,
         patch=patch,
-        kda_fraction=round(len(valid) / max(len(samples), 1), 3),
+        kda_fraction=round(kda_count / max(len(samples), 1), 3),
+        gameplay_fraction=round(len(valid) / max(len(samples), 1), 3),
+        bottom_hud_fallback_samples=fallback,
         inventory_fraction=fraction(rows),
         trinket_fraction=fraction(trinkets),
         checks=checks,
@@ -85,7 +96,7 @@ def calibration_tile(frame, geometry=STANDARD):
 
 
 def hud_sheet(out, samples, geometry=STANDARD):
-    valid = [i for i, r in enumerate(samples) if r[2] and r[0] > 0]
+    valid = [i for i, r in enumerate(samples) if in_game(r) and r[0] > 0]
     if not valid:
         return False
     cap = cv2.VideoCapture(str(out / "hud.mkv"))

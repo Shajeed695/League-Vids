@@ -33,7 +33,7 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 | Option | How it works |
 | --- | --- |
 | game_zero | Recording time when the game clock reads 00:00. Usually estimated from multiple clock readings. |
-| start, end | Explicit boundaries. Default start is the first wave at 01:00 in game or seven seconds before detected early action. The ending estimate allows 5.5 seconds after the last readable KDA. Verify it. |
+| start, end | Explicit boundaries. Default start is the first wave at 01:00 in game or seven seconds before detected early action. The ending estimate allows 5.5 seconds after the last supported gameplay sample. Verify it. |
 | wave_meet | Observed first wave meeting in source seconds. Defaults to game_zero + 60. Starts the two-minute minimum and excludes earlier resets. |
 | champion | Optional name for the calibration report. Verify the champion and the routine_r setting visually. |
 | trinkets | Set false to disable trinket swap selection. Regular items and potions remain eligible. |
@@ -91,7 +91,9 @@ The standard HUD layout lives in [hud_geometry.py](LeagueTools/hud_geometry.py).
 
 ### Calibration and cut audit
 
-The current profile expects 16:9 at 60 fps. Normalising the picture to 1920 × 1080 does not compensate for HUD scale changes or overlays. Check the scoreboard, health, spells, inventory and announcements separately. An obscured KDA can suppress several other detections. A zero health reading can also indicate an unreadable bar. Inspect source frames before accepting a death, respawn or missing fight. See the [audit findings](Design%20Decisions.md#17-hud-and-telemetry-audit).
+The current profile expects 16:9 at 60 fps. Normalising the picture to 1920 × 1080 does not compensate for HUD scale changes or overlays. Check the scoreboard, health, spells, inventory and announcements separately. A zero health reading can still indicate an unreadable bar. Inspect source frames before accepting a death, respawn or missing fight.
+
+When KDA is hidden, the tools look for at least two bottom HUD signals among positive health, a recognised positive level and readable gold (including zero). Review.html flags the first fallback time and how many samples relied on it. **calibration.json** separates `kda_fraction` from `gameplay_fraction`. At least 35% of samples must show KDA or enough bottom HUD evidence. Review the game ending if the last supported sample changed. Hidden score changes may still be missed or appear late. If the clock is also hidden, set `game_zero` from the recording. See [region validity](Design%20Decisions.md#19-independent-hud-region-validity).
 
 Open **Review.html** after every plan, including manual CSV revisions. Confirm the three views of the HUD in calibration.jpg and the settings in calibration.json. Check the recorded champion, behaviour of R, D/F spells and audio roles manually. The profile counts detected casts, warns about possible Flash on another slot, checks for quiet transcription audio and reports the fraction of valid HUD samples showing items and trinkets. The loaded catalogue version must match the configured patch. Confirm that patch against the recording. Unknowns stay visible for review.
 

@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from detectors import BATTLEFIELD, DIGIT, GAMEPLAY, SPELL
 from hud_geometry import STANDARD
+from regions import in_game
 
 DIGITS = Path(__file__).with_name("digits.json")
 BANK = {
@@ -160,7 +161,9 @@ def casts(rows, samples, cfg):
                 n is None
                 or i < until
                 or n < SPELL.min_countdown
-                or not all(samples[j][2] and samples[j][0] > 0 for j in (i - 1, i))
+                or not all(
+                    in_game(samples[j]) and samples[j][0] > 0 for j in (i - 1, i)
+                )
             ):
                 continue
             if not any(
@@ -203,7 +206,7 @@ def casts(rows, samples, cfg):
                         <= SPELL.recast_tolerance_seconds
                         and rows[j - 1][key][1]
                         and samples[j][0]
-                        and samples[j][2]
+                        and in_game(samples[j])
                     ):
                         onset, n = j, first
                         break
@@ -223,7 +226,7 @@ def interpret(rows, samples, cfg):
         previous = None
         for i, row in enumerate(rows[:-1]):
             value = row[name]
-            if value is None or not samples[i][2] or value != rows[i + 1][name]:
+            if value is None or not in_game(samples[i]) or value != rows[i + 1][name]:
                 continue
             if previous is not None:
                 if value <= previous or value - previous > (
@@ -257,7 +260,7 @@ def interpret(rows, samples, cfg):
                 )
     # Link local evidence. A distant kill or basic cast alone is advisory.
     for i, r in enumerate(rows):
-        if not r["enemy"] or not samples[i][0] or not samples[i][2]:
+        if not r["enemy"] or not samples[i][0] or not in_game(samples[i]):
             continue
         time = i / STANDARD.sample_rate
         nearby = {

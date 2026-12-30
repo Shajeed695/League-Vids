@@ -110,7 +110,8 @@ class HudSettings:
     kda_lead_seconds: int = 3
     kda_difference: int = 22
     stable_seconds: int = 1
-    min_kda_fraction: float = 0.35
+    min_gameplay_fraction: float = 0.35
+    min_region_anchors: int = 2
     health_green: int = 48
     health_green_red: int = 19
     health_green_blue: int = 15
