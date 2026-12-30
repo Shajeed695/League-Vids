@@ -286,3 +286,19 @@ The existing green-fill calculation and rounding remain in use for readable posi
 At source 221 s the Match #2 proxy still contains green starting at column 84 of the strip. The previous detector returned zero between 52% and 54%. The new detector leaves the sample unknown. There is no interpolation or inference about what obscured the start.
 
 Unknown health breaks a six-sample empty interval and restarts the damage comparison window. It cannot establish positive health for a cast, trade or travel prompt. Recall confirmation needs a readable starting value and observed regeneration. Independent score events remain available. A readable level and gold can still establish gameplay. Calibration and join review expose uncertainty without adding automatic cuts. Event, shot and purchase formats remain unchanged.
+
+## 21. Video-only benchmarks
+
+The creator approved a repeatable baseline with existing editing behaviour preserved. [benchmark.py](LeagueTools/benchmark.py) runs separately from the editor. Both cached plan replays use the fixture README inputs and endpoints. The report fingerprints events, protected intervals and cuts independently. Cache agreement measures repeatability. Only reviewed labels support an accuracy claim.
+
+Match #2 includes paired HUD and battlefield proxies. Their compact playback timeline omits gaps. Map each pair to the original half-second index, restart feed image comparisons at discontinuities and insert fresh readings into a copy of the full chronology. Cached observations fill gaps. Score OCR, clock and speech remain cached. This lets the normal detector and planner evaluate temporal evidence without joining unrelated excerpts.
+
+The first benchmark run counted already visible portraits as new at 150, 300, 395 and 1,400 s. At the first frame after each gap, use the cached feed onset if a portrait is visible and initialise the existing spacing rule from preceding cached events. The report lists these boundaries in `feed_context_s`. They cannot independently validate feed onset. The quiet feed window lies inside a continuous run.
+
+The two CS and gold sets each require at least 11 of 12 exact readings per counter. An abstention counts as a miss. Both sets informed earlier fixes. The Match #2 README and earlier Phase 3A checks supply the event anchors and quiet examples. The same two matches and one champion are insufficient for held-out accuracy.
+
+The event windows in `benchmark.WINDOWS` use recording seconds and include both endpoints. Casts retain the existing ±1.5 s tolerance. The ±1 s tolerance for damage, deaths, kills, levels and enemy visibility is a benchmark default for the approximate fixture anchors. The quiet feed check covers 600–614 s. The initial benchmark incorrectly treated this as a negative enemy example too. The fixture explicitly records an airborne enemy at 610 s. Its visibility alone does not establish local combat.
+
+Unlabelled time contributes no positives or negatives. [Event scoring](LeagueTools/benchmark_metrics.py) maximises one-to-one matches within tolerance, then minimises total absolute timing error. Duplicate detections count as extras. Report precision, recall, signed errors and mean absolute error separately by detector. Undefined rates stay null. A prediction outside a labelled window cannot establish a false positive in unlabelled time.
+
+Measure elapsed wall time for the first pass and repeated passes. Require identical outputs before summarising repeats. Exclude checksum verification, JSON input loading, imports and report generation from stage timings. Record input bytes and the benchmark process peak resident memory where available. Historical full runs show the earlier cost of cold and warm analysis and segment reuse, with different plans and tool versions. Keep those figures separate from current measurements. Fresh end-to-end launcher and render comparisons need an isolated full recording workflow.

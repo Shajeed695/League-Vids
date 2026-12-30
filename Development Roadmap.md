@@ -1,6 +1,6 @@
 # Development roadmap
 
-**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity) and [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health). Video-only benchmarks remain proposed. Live API behaviour remains unverified.
+**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -8,11 +8,11 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 
 ## Recommended development order
 
-These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Approval covers the first three Phase A changes. The remaining work requires separate approval.
+These engineering phases are separate from the numbered editorial phases and the historical post-Match #2 implementation table. Approval covers the four Phase A changes. The remaining work requires separate approval.
 
 | Order | Work | Decision or evidence needed to proceed |
 | --- | --- | --- |
-| A · Foundations | Shared geometry, detector configuration, independent region validity and typed HUD observations with unknown health implemented. Video-only benchmarks remain proposed. | Establish baseline accuracy, timing and resource use on labelled recordings. |
+| A · Foundations | Shared geometry, detector configuration, independent region validity, typed HUD observations with unknown health and video-only regression benchmarks implemented. | Expand independent labels and full-workflow performance checks on held-out matches. |
 | B · Optional recorder | Once approved, inspect live payloads, record minimal local observations, associate recordings, synchronise clocks and compare results. Can overlap A. | Measure timing error, missing samples, CPU, memory and OBS frame loss. Comparison mode must leave edits unchanged. |
 | C · Validation and combined detection | Collect varied footage, calibrate thresholds, test more layouts and reconcile conflicting evidence. | Compare video-only, telemetry-only where possible and combined results against independent labels. Enable assistance only for proven signals with a video-only fallback. |
 | D · Precision and maintainability | Investigate selective high-frequency analysis, farming suggestions, per-shot explanations, versioned rendering plans, refactoring, selective replays and captions. | Compare against approved examples and verify saved-plan render parity. Automatic Phase 3C cuts and advanced Phase 3D interpretation remain deferred. |
@@ -49,6 +49,22 @@ Independent comparison against `f231249` used both checksum-verified regression 
 Fresh measurement of the existing Match #2 full HUD proxy changed 17 of 3,337 health readings from zero to unknown. The sole change during supported gameplay was at 221 s. The other 16 were at 1,660.5–1,668 s after the last readable KDA. The recomputed events and plan matched with the new readings and cached supporting inputs. This check reused the proxy and existing OCR. No new match edit or full audiovisual review was performed.
 
 All ten sustained death intervals and their health-based death and respawn times matched, including the red animation at 1,045 s. All 65 unit tests, Ruff and the public path check passed. The 27 independent checks covered legacy and malformed samples, hidden KDA, blank and covered strips, damage history, cast and recall evidence, calibration counts and join review with missing health. A partial obstruction can still leave a plausible short fill at the left edge. The detector retains the existing first-segment measurement in that case. Check additional HUD styles and real overlays before generalising.
+
+### Phase A video-only benchmark baseline
+
+Run the [benchmark command](League%20Tools%20Guide.md#video-only-benchmark) with both verified regression collections. The saved local run used Windows, Python 3.12.10, OpenCV 5.1.0 with 12 threads and NumPy 2.5.5. The repeat column is the median of two additional passes. Timings are observations on this machine, with no performance threshold.
+
+| Operation | First pass | Repeat median |
+| --- | ---: | ---: |
+| Match #1 cached event detection and planning | 26.4 ms | 26.0 ms |
+| Match #2 cached event detection and planning | 92.5 ms | 90.8 ms |
+| Match #2 decode and read 647 paired HUD and battlefield samples | 4.370 s | 4.059 s |
+
+The two proxy inputs totalled 145,455,307 bytes. Throughput was 159.4 pairs per second on repeat. Peak benchmark process memory was 86,159,360 bytes. These measurements exclude raw video preparation, transcription, full OCR and export. The historical Match #2 log separately records earlier analysis runs of 320.539 s with cache misses and 21.009 s with hits. Its two different final edits reused 0 of 17 and 6 of 23 segments respectively for both audio and video. Do not use these historical runs as a current speed comparison.
+
+CS and gold each matched 12/12 in A and 12/12 in B without abstentions. All 15 reviewed event anchors matched at the recorded times. There were no extra events of the scored types within their respective windows and no feed event during 600–614 s. This checks known cases on one recording. Match #1 has no equivalent paired counter labels. See [scoring scope and corrections](Design%20Decisions.md#21-video-only-benchmarks).
+
+After correcting the benchmark's feed boundary handling and enemy label, a fresh tester verified both manifests, all 647 indexed readings and exact event, cut and protection parity against `25d282e` for both cached plans and the refreshed Match #2 plan. The tester checked one-to-one matching against 300 small exhaustive cases, malformed inputs and abstentions. All 78 unit tests, Ruff and the public path check passed. The benchmark left the editor and its existing local data unchanged.
 
 ### Remaining audit work
 

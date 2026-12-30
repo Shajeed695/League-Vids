@@ -159,6 +159,20 @@ Keep the default combined mix for single-track recordings. For verified OBS stem
 
 Mute affects the mic alone. The example bridge replaces the mic over retained picture 300–302 with speech from 256–258. This lets a reaction continue across a jump or dialogue begin before the picture changes. Times are source seconds. Avoid overlapping bridges. Mutes apply to the destination after replacement. These are manual choices. The transcript describes the original source. Listen for context, repeated syllables, levels and synchronisation.
 
+## Video-only benchmark
+
+Run from the repository root with both private regression collections installed.
+
+~~~powershell
+.\.league-env\Scripts\python.exe LeagueTools\benchmark.py --save
+~~~
+
+The command verifies both checksum manifests and writes a new dated JSON file under `Regression/Benchmarks`. Omit `--save` to print JSON instead. Use `--repeats 5` for five additional passes after the first. It never runs the launcher, registers footage, changes a plan or starts an export. Keep reports local.
+
+Compare `cached_plan` hashes for events, cuts and protected intervals on both matches. For Match #2 inspect `paired_proxies` for differences after remeasuring the 647 indexed sample pairs. Check `accuracy.digits` for missed readings and `accuracy.events` for matching errors in source seconds. Inspect the actual metrics even when the command succeeds. Only the counter sets have a minimum score. An undefined precision or recall appears as `null`.
+
+Use the same machine, fixtures and repeat count when comparing performance. Timings cover in-memory plan replay and decoding plus reading the paired proxies separately. The first pass follows checksum verification, which can warm the filesystem cache. `historical_pipeline_only` records older full runs and render reuse. See the [benchmark design](Design%20Decisions.md#21-video-only-benchmarks) for limitations.
+
 ## Regression timelines
 
 Use a full-match plan with original source frames. The example deliberately checks a historical edit with known problems. Omit --final when judging rough coverage.

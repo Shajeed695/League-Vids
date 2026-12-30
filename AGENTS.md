@@ -73,6 +73,7 @@ Keep routine documentation, Git and housekeeping work with the primary agent. Ha
 
 ## Regression examples and checks
 
+- For video-only benchmarks use the [benchmark command](League%20Tools%20Guide.md#video-only-benchmark). Keep reports private. Distinguish cached plan replay, fresh indexed readings and labelled accuracy. Do not interpret the compact proxy as a continuous match.
 - Reference file is `References/bausffs reference video.mp4`. See the timestamp table in the guidelines. Its facecam and branded opening are not required.
 - Use [Match #1](Regression/Match%20%231/README.md) (eight excerpts) and [Match #2](Regression/Match%20%232/README.md) (14 excerpts) for independent checks. Keep Regression outside Git and preserve it during cleanup. Check each collection's SHA256SUMS before relying on it. The original Match #1 recording and edits are gone.
 - The MP4s are continuous, unedited excerpts. Use the original source frame offsets in clips.json and the cached full-match JSON for planner tests. Match #2 also includes separate audio tracks and exact HUD and battlefield samples. Follow its README for timing and sync checks. Test fresh full-match extraction and complete renders on a full recording when needed.
