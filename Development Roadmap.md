@@ -1,6 +1,6 @@
 # Development roadmap
 
-**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. The regression reporting fixes passed local verification. The next recommended investigation combines the HUD audit with a feasibility study of Riot's Live Client Data API. Automatic precision cuts and 3D remain deferred.
+**Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Regression reporting fixes passed local verification in the work committed as `f4bb669`. The [HUD and telemetry audit](Design%20Decisions.md#17-hud-and-telemetry-audit) covered code, cached observations and Riot documentation. Live API behaviour remains unverified. The next recommended change is to centralise geometry and detector settings while preserving current output.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -8,19 +8,24 @@ Read [Design Decisions](Design%20Decisions.md) for current and proposed weights,
 
 ## Recommended development order
 
-The creator requested this plan for review. Each implementation still needs approval. The work below complements the existing numbered editorial phases. Start with evidence that could change the design before investing in new detectors or reorganising the code.
+These engineering phases describe proposed work following the audit. They are separate from the numbered editorial phases and the historical post-Match #2 implementation table. The audit and documentation are complete. No implementation or live collection is included in this update.
 
 | Order | Work | Decision or evidence needed to proceed |
 | --- | --- | --- |
-| 1 | Audit HUD assumptions and available game data together | Produce the detector inventory below. Identify which failures require better visual analysis and which could benefit from game data. |
-| 2 | Establish benchmarks and trial optional local recording of game data | Start a video-only baseline now. If approved, measure synchronisation and data quality before using any observations in an edit. |
-| 3 | Centralise validated settings and improve calibration | Preserve current results on the standard layout. Detect unsupported layouts, report uncertainty and verify a second configuration. |
-| 4 | Improve data models, decision explanations and rendering reproducibility | Refactor in small steps. Demonstrate equivalent timelines and exports, then test re-rendering a saved plan without fresh analysis. |
-| 5 | Expand editorial assistance using the measured gaps | Evaluate farming, audio, replay and caption suggestions against creator-approved examples. Revisit automatic cuts and 3D only after further evidence and approval. |
+| A · Foundations | First centralise standard HUD geometry and detector configuration. Then introduce independent region validity, typed observations, an unknown health state and video-only benchmarks. | Establish parity before changing detection behaviour. Test an obscured scoreboard with a readable bottom HUD and distinguish unreadable health from actual death. |
+| B · Optional recorder | Once approved, inspect live payloads, record minimal local observations, associate recordings, synchronise clocks and compare results. Can overlap A. | Measure timing error, missing samples, CPU, memory and OBS frame loss. Comparison mode must leave edits unchanged. |
+| C · Validation and combined detection | Collect varied footage, calibrate thresholds, test more layouts and reconcile conflicting evidence. | Compare video-only, telemetry-only where possible and combined results against independent labels. Enable assistance only for proven signals with a video-only fallback. |
+| D · Precision and maintainability | Investigate selective high-frequency analysis, farming suggestions, per-shot explanations, versioned rendering plans, refactoring, selective replays and captions. | Compare against approved examples and verify saved-plan render parity. Automatic Phase 3C cuts and advanced Phase 3D interpretation remain deferred. |
 
-### First deliverable — detector and code audit
+### Phase A first change and acceptance criteria
 
-For each detector, record the file and function, input dimensions, coordinate system, fixed regions, thresholds and units, rationale, known failure example, available alternative evidence and fallback. Trace each observation through planning, review and rendering. Rank findings by risk to retained footage, frequency, implementation cost and testability.
+1. Define the existing standard 16:9 profile once. Derive FFmpeg crops, proxy slices, exact-frame inventory checks and calibration overlays from the same geometry. Keep detector thresholds separate from editorial choices. Preserve existing values, units, comparisons and sample rates.
+2. Use labelled synthetic frames to verify coordinate transforms, including the first and last included pixels. Reject invalid regions. Move a test inventory region and confirm that both analysis paths follow it. Check that changing a profile or threshold invalidates affected caches.
+3. Compare old and new code on identical checksum-verified samples. Require identical default crops, readings, event times, purchase decisions and plan boundaries. Run public tests and lint, then independently verify the real-plan comparison. Keep any threshold tuning or new state semantics in a separate change.
+
+### Remaining audit work
+
+Expand the findings into a configuration inventory as each detector moves. Record its input dimensions, coordinate system, thresholds, units, rationale, failure example and fallback. Trace each observation through planning, review and rendering.
 
 - Start with the HUD crops in `hud.py`, spell centres and templates in `gameplay.py`, clock OCR in `analyze.py` and inventory comparisons in `items.py` and `timeline.py`. Distinguish source pixels from positions within resized crops. Check resolution, HUD scale, aspect ratio, patch and champion-specific assumptions separately.
 - For each proposed game field, document whether it is an event, a sampled value or unavailable. Check clock, KDA, deaths and respawns, inventory, gold, CS, levels, spells, objectives and game end. Verify actual payloads before claiming coverage. See [design decisions](Design%20Decisions.md#13-game-data-and-visual-evidence).
@@ -28,7 +33,7 @@ For each detector, record the file and function, input dimensions, coordinate sy
 
 ### Validation across matches
 
-Both current collections feature Ambessa. Keep them as regression examples. Seek additional champions, roles, patches, match lengths and HUD settings, including a match with a different champion before expanding 3C. Record which combinations were actually tested. Split calibration and evaluation by whole match so neighbouring frames cannot leak between sets.
+Both current collections feature Ambessa. Keep them as regression examples. A suggested first sample is four to six more recordings covering familiar and unfamiliar champions, unusual ultimates or resources, different roles, patches, lengths and HUD settings. Use controlled practice footage for HUD scale, sales, undos, cooldowns and cancelled recalls. Include another champion before expanding 3C. Split calibration and evaluation by whole match so neighbouring frames cannot leak between sets.
 
 | Question | Proposed measurement |
 | --- | --- |

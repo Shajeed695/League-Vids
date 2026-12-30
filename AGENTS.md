@@ -12,7 +12,7 @@ For development tasks, read the [Development Roadmap](Development%20Roadmap.md) 
 
 Keep the roadmap current when priorities, approval or test results change. Record design rationale, exceptions and superseded values in the decision log. Distinguish creator preferences from suggested defaults. A roadmap entry alone does not authorise implementation. Keep individual match choices in that match's local `decisions.json`.
 
-**Recommended next investigation** — See the [development order](Development%20Roadmap.md#recommended-development-order) and [design proposals](Design%20Decisions.md#13-game-data-and-visual-evidence). Audit HUD assumptions alongside optional Riot game data before choosing detectors to rewrite. Preserve video-only editing and keep any future telemetry private. The proposals do not authorise implementation, live collection or a new match edit.
+**Engineering handoff** — The [HUD and telemetry audit](Design%20Decisions.md#17-hud-and-telemetry-audit) is complete for code and cached footage. Live payloads remain unverified. The [recommended first Phase A change](Development%20Roadmap.md#phase-a-first-change-and-acceptance-criteria) centralises geometry and detector settings with unchanged defaults. Keep detector behaviour changes separate. Preserve video-only editing and keep future telemetry private. The proposals do not authorise implementation, live collection or a new match edit.
 
 ## Working environment
 

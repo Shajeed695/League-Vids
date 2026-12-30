@@ -53,7 +53,7 @@ A quiet stretch may contain the setup for a joke. A missed HUD reading may hide 
 
 ## Measurements and limits
 
-The two private regression collections both feature Ambessa. They exercise specific editorial decisions, leaving generalisation to other champions and HUD layouts open. The [development roadmap](Development%20Roadmap.md#recommended-development-order) proposes a detector audit and independent benchmarks. The current editor works from recordings without a live game connection.
+The [HUD audit](Design%20Decisions.md#17-hud-and-telemetry-audit) found continuous scoreboard layout recognition between the first and last readable samples in both Ambessa recordings. Reading accuracy and generalisation to other champions and layouts still need independent labels. The [roadmap](Development%20Roadmap.md#recommended-development-order) prioritises shared HUD geometry and detector settings. The editor works from recordings without a live game connection.
 
 In a [local benchmark](Development%20Roadmap.md#status-and-baseline), a 13-second shop preview took 35.96 seconds cold and 7.40 seconds with cached analysis and segments. This single example cannot predict whole-match performance. Fresh detection accuracy, speech meaning, cue endings and replay framing require private recordings and human review.
 

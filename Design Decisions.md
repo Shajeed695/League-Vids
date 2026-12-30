@@ -216,3 +216,36 @@ Compare additional supplied references only where a decision remains unclear. Va
 | Rendering | Retain Python and FFmpeg. Reconsider Remotion only if complex recurring graphics justify a second runtime. Avoid automatic effects based solely on kill count. |
 | Project layout | Retain permanent match folders, existing scripts and the HTML review workflow. Defer a folder rewrite, graphical preset editor and multiple styles until a concrete workflow needs them. |
 | Custom training and autonomy | Collect diverse labelled failures before considering a custom model. Keep human review of creative decisions and separate authorisation for publishing. |
+
+## 17. HUD and telemetry audit
+
+**Evidence at `f4bb669`.** The audit inspected the implementation and cached observations after verifying all 15 Match #1 and 38 Match #2 checksum entries. Both recordings feature Ambessa. There was no fresh extraction, full audiovisual review, test of an alternative layout or live API session. The measurements below describe reading availability. Accuracy requires independent labels.
+
+| Cached observation | Match #1 | Match #2 |
+| --- | ---: | ---: |
+| KDA layout recognised / total half-second samples | 3,453 / 3,794 | 3,321 / 3,337 |
+| First to last recognised sample, source seconds | 160.5–1,886.5 | 0–1,660 |
+| Internal gaps in layout recognition | 0 | 0 |
+| Clock observations agreeing on game-zero offset | 14 at +160 s | 13 at −30 s |
+
+Among Match #2's 3,321 samples with a readable KDA layout, CS and level each returned 3,321 readings, gold returned 3,315 and 3,309 samples contained at least one recognised item. A nonempty inventory does not establish that every slot was identified correctly. The negative clock offset illustrates why the recording and game cannot be assumed to start together.
+
+### Geometry and detection risks
+
+| Location | Current behaviour | Consequence and recommendation |
+| --- | --- | --- |
+| `analyze.py`, `hud.py`, `timeline.py` | Accept 16:9 at nominal 60 fps. Normalise HUD input to 1920 × 1080. At 2 Hz stack three 640-pixel-wide crops into 640 × 444. Battlefield and overview proxies use 960 × 540 and 320 × 180. | Resolution normalisation already exists. HUD scale, placement and occlusion can still move individual elements outside their regions. Start with one validated profile and labelled regions before automatic positioning. |
+| `hud.measure`, `timeline.exact_slots`, `items.inventories` | Proxy inventory starts at (441, 235). The lower crop starts at (640, 780) and follows 32 stacked rows. Normalised inventory origin is therefore (1081, 983), size 136 × 65. | Both definitions currently agree. Derive them from one rectangle to avoid future drift. Preserve exact outgoing and incoming frame checks. |
+| `hud.measure`, `gameplay.casts`, `gameplay.interpret`, `planner.detect`, `timeline.main` | KDA visibility gates banner candidates, casts, CS and level changes, health events and trade evidence. Below 35% visibility the plan is rejected. The last valid sample informs the end estimate. | Obscuring the scoreboard can silence otherwise readable regions. Validate regions independently while retaining a gameplay-state check for menus and loading screens. |
+| `hud.health`, `planner.detect` | An unreadable green strip can return zero. Match #2 at 220.5, 221 and 221.5 seconds reads 52%, 0%, 54%. The isolated zero did not trigger a death. | Inspect the frame before assigning a cause. In a later change distinguish unknown health from a confirmed empty bar and test both death and respawn logic. |
+| `planner.detect` | Match #2 at 195 seconds records one assist event for a KDA change from 1/1/0 to 1/1/2. | Preserve the counter delta in future observations. Individual event times cannot be recovered from that change alone. |
+
+Representative defaults to preserve include KDA brightness above 142, one second of stability, an objective candidate above 550 qualifying pixels with four-second separation, regular item similarity of at least 0.64, trinket similarity of at least 0.60 with a 0.15 margin and a damage threshold of 11 percentage points. Keep visual thresholds, temporal confirmation and editorial protection windows separate. Do not claim the defaults are optimal across layouts.
+
+### Telemetry feasibility and precision
+
+The [Riot Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api_live-client-data-api) documents game time, event IDs and timestamps, scores, health, gold, death and respawn state, items, champion and summoner identities and ability levels. Verify actual payloads, event coverage and latency in a future trial. Ability identity does not establish a cast or cooldown history. Verify objective types, steals and multikills before relying on them. Retain visual checks for casts, recalls, camera context and purchase visibility, and audio review for cue endings.
+
+Start with video-only and observational comparison modes. A possible trial samples changing state at 2–4 Hz, polls the event list at 1–2 Hz and records stable configuration on change. Measure overhead and deduplicate events. Check timing on independent landmarks and split the mapping across pauses or reconnects. Suggested initial error tolerances are ±2 seconds for review searches, ±1 second for general protection, ±0.5 seconds for death or shop checks and ±0.25 seconds for farming investigation. These are proposals, not measured performance or approved cut tolerances.
+
+At 60 fps the existing 2 Hz proxies sample every 30 frames. For future Phase 3C review, use CS and gold as search anchors, inspect candidate windows around 15 fps, then check attack starts, impacts and gold fades at source frame rate. Avoid full-match 60 fps analysis unless benchmarks justify it. Keep uncertain evidence visible for review and never infer safe cuts from missing data.
