@@ -13,7 +13,7 @@ These engineering phases are separate from the numbered editorial phases and the
 | Order | Work | Decision or evidence needed to proceed |
 | --- | --- | --- |
 | A · Foundations | Shared geometry, detector configuration, independent region validity, typed HUD observations with unknown health and video-only regression benchmarks implemented. | Expand independent labels and full-workflow performance checks on held-out matches. |
-| B · Optional recorder | Manual launcher, extended privacy-filtered observations and a controlled practice trial first. | Resolve registration, then verify recording reliability, synchronisation and unchanged edits. |
+| B · Optional recorder | Manual launcher, extended privacy-filtered observations and a controlled practice trial first. | Clarify recorder coverage with Riot, then verify recording reliability, synchronisation and unchanged edits. |
 | C · Validation and combined detection | Collect varied footage, calibrate thresholds, test more layouts and reconcile conflicting evidence. | Compare video-only, telemetry-only where possible and combined results against independent labels. Enable assistance only for proven signals with a video-only fallback. |
 | D · Precision and maintainability | Investigate selective high-frequency analysis, farming suggestions, per-shot explanations, versioned rendering plans, refactoring, selective replays and captions. | Compare against approved examples and verify saved-plan render parity. Automatic Phase 3C cuts and advanced Phase 3D interpretation remain deferred. |
 
@@ -68,7 +68,7 @@ After correcting the benchmark's feed boundary handling and enemy label, a fresh
 
 ### Phase B implementation plan
 
-Before B1, see [registration and scope](Design%20Decisions.md#22-phase-b-recorder-and-registration). The policy review found no explicit personal-use exemption. The recommended next step is personal project registration or written clarification from Riot Developer Relations. No registration or live trial has taken place in this review.
+**Registration status.** The creator confirmed that the Riot Developer Portal shows **Approved** for the existing video-only editor's personal application. The creator will ask Riot whether this covers the public GitHub repository and whether the proposed private recorder needs an amendment or separate registration. Keep B1 on hold pending clarification and creator approval. See [registration and scope](Design%20Decisions.md#22-phase-b-recorder-and-registration).
 
 | Stage | Deliverable and checks |
 | --- | --- |
