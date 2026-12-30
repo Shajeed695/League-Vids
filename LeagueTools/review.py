@@ -257,6 +257,12 @@ def package(
             f"<p>{t:.2f}s · {escape(k)} {escape(str(detail))}</p>"
             for t, k, detail in j["events"]
         )
+    html.append(
+        "<footer><p>League Vids is not endorsed by Riot Games "
+        "and does not reflect the views or opinions of Riot Games or anyone officially involved in "
+        "producing or managing Riot Games properties. Riot Games and all "
+        "associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></footer>"
+    )
     (out / "Review.html").write_text("\n".join(html), encoding="utf8")
     record(
         out,

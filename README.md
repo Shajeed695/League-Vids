@@ -4,6 +4,8 @@ A local editing assistant for 60 fps League of Legends recordings. It turns an O
 
 **Try it without a recording.** The public tests construct timelines in memory and generate short clips with FFmpeg. The editor's recordings, model weights and analysis caches stay on the editing machine.
 
+> League Vids is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
 ## Run the public checks
 
 Use Python 3.12 and Git. For the full suite, put FFmpeg with libx264 and AAC support and FFprobe on PATH. From the repository root in PowerShell, try the timeline comparison first. It uses only the standard library.
