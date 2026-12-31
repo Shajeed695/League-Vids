@@ -40,7 +40,7 @@ The export test generates ten seconds of moving test patterns and silence, assem
 .\.league-env\Scripts\python.exe LeagueTools/run.py "Raw Footage/OBS recording.mp4" --plan-only
 ~~~
 
-Open `Review.html` in the numbered match folder under `Edits/League`. Check calibration, both sides of cuts and the omitted action. Save review files before rerunning. Follow the [tools guide](League%20Tools%20Guide.md) to revise the plan, preview joins and export. Watch and listen through the final MP4.
+Open `Review.html` in the numbered match folder under `Edits/League`. Check calibration, both sides of cuts and the omitted action. The page links to the previous successful review and the current cut list. After export, open `QC.html`. Follow the [tools guide](League%20Tools%20Guide.md#verifying-an-export) to verify a file or recheck it after mastering. Watch and listen through the final MP4.
 
 ## How decisions reach the screen
 

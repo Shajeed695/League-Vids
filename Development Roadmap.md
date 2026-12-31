@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. The creator selected all three [Package 2B](#package-2b-review-and-quality-control) options. Implementation has not started. This work proceeds independently of Phase B.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) implements review rotation, export identity and standalone QC. The shop limiter recommendation awaits approval. Package 2C is proposed separately from Phase B.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -112,16 +112,22 @@ The full run used an isolated code copy. The final integrity module added a zero
 
 ### Package 2B review and quality control
 
-**Design agreed, implementation pending.** The creator chose B for all three decisions. See [the decision log](Design%20Decisions.md#25-package-2b-review-and-quality-control) for the alternatives and rationale. Resume here when the creator requests implementation. Use isolated Match #2 and synthetic tests. No new recording is needed.
+**Implemented in `e54d67a`.** The creator chose B for all three decisions. See [the decision log](Design%20Decisions.md#25-package-2b-review-and-quality-control) for rationale and [the guide](League%20Tools%20Guide.md#verifying-an-export) for verification commands.
 
-| Order | Planned work | Independent acceptance checks |
+| Order | Scope | Independent acceptance checks |
 | --- | --- | --- |
 | 2B.1 | Generate each review in a temporary location, validate all files and references, then activate the complete revision. Keep the latest and previous successful revisions accessible through the existing review entry point. | Interrupt generation and activation separately. Confirm the last complete review still opens. Generate fewer joins and check every image and link. Preserve manual inputs and the separately archived Match #3 baseline. |
 | 2B.2 | Bind QC to the exact MP4 and review revision. Detect changes on verification and support a standalone recheck without rendering. | Replace a file at the same path, change only audio and simulate a failed MP4 replacement. No stale report may certify a different file. Recheck a mastered copy and verify its bytes remain unchanged. |
 | 2B.3 | Produce dedicated HTML and JSON QC reports with per-check results, coverage, timestamps and reasons. Keep draft, review, final and join previews distinguishable. | Test missing isolated mic evidence, a genuine single-track source, intentional silence, missing reference audio and corrupt media. Verify both reports agree and failures preserve prior valid output. |
 | 2B.4 | Investigate the measured shop cue gain independently. Report results before seeking approval for any audio change. | Compare identical passages with no cue, current cue processing and automatic limiter levelling disabled. Measure and listen through quiet speech, loud fights, commentary over purchases and repeated purchases. Check peaks and cue timing. |
 
-Repeat Match #2 comparisons against Package 1. Preserve editorial decisions and measure file identification and QC time separately. Retain full final technical checks and the complete editorial watch and listen. Automatic mastering, detector changes and performance redesign remain outside this package.
+**Independent retest.** All 106 tests, Ruff and the public path check passed. The first round exposed inconsistent Windows paths in test fixtures, a lint issue and a partial QC update when HTML replacement failed after JSON replacement. The corrected publisher backs up existing files and restores the previous MP4 and reports on replacement errors. After a hard stop use `--verify` to check the installed bytes.
+
+**Match #2.** Independent checks using cached analysis and the original source reproduced both Package 1 plans and join data. The automatic version has 18 shots and 17 joins. The manual version has 23 shots and 22 joins. Rotating back to 17 joins preserved the 22-join review and all referenced files. An invalid CSV left the active review untouched. A six-second 30 fps draft contained 180 frames and matched its QC hash and revision. A separate 60 fps review preview matched the Pickaxe icon, the cue at 3.12 s with zero sampled offset and both isolated mic samples.
+
+**Mastered copy.** Standalone QC inspected all 67,084 frames in the existing 1080p60 edit. The command took 84.8 s, including 77.4 s of inspection and 1.555 s to identify the 2.31 GB MP4. Original and copy hashes were unchanged. QC flagged the intentional 0.833 s of closing black. With no matching export reference or temporary mix, mic, alignment, icon and cue comparisons remained unverified. These tests used cached inputs and short renders. They did not repeat fresh extraction, a full encode or a full editorial watch.
+
+**Audio.** The [shop cue comparison](Design%20Decisions.md#25-package-2b-review-and-quality-control) confirmed automatic levelling across each cue-enabled shot. Keep the production mix unchanged pending approval. Detector work, automatic mastering and performance redesign remain separate.
 
 ### Video-only recommendations
 

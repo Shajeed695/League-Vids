@@ -18,7 +18,9 @@ To inspect the proposed cuts before encoding, run this from PowerShell in the Le
 
 Open **Review.html** locally for a risk-sorted view of every join. Use **Review.md** for commentary, jump times, purchases, missing sounds and detected events. **plan.json** lists frame ranges, protected intervals and HUD events. **suggested.csv** holds editable source ranges. The first frame is included and the last is excluded. Follow the [channel guidelines](League%20Editing%20Guidelines.md) and watch the result before publishing. Check the first wave, reactions, chases, shop changes and last frames for the desktop. Automatic recognition can miss a fight without significant damage or a score change.
 
-For a manual edit, copy suggested.csv to mine.csv, adjust start and end in source seconds and run the following command. Manual rows replace automatic selection. The renderer recalculates transitions and purchases. No project file is generated.
+Use the links in the match folder's **Review.html**. The active set lives in `review-revisions/<id>/` and includes a checksum manifest in `revision.json`. The previous successful review stays available for comparison. Older loose copies of generated reports in the match folder may be obsolete. Archive a revision outside `review-revisions` before it rotates out. Keep the initial Match #3 proposal separately with its settings and decisions.
+
+For a manual edit, copy the linked suggested.csv to mine.csv in the match folder, adjust start and end in source seconds and run the following command. Manual rows replace automatic selection. The renderer recalculates transitions and purchases. No project file is generated.
 
 ~~~powershell
 .\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\OBS recording.mp4" "Edits\League\Match #2\mine.csv"
@@ -72,7 +74,20 @@ Draft and review files have separate suffixes. The join reel has its own numbere
 
 **Review.html** links to the original recording on this PC. Keep it alongside the join images. If the browser cannot play the source, open it in a local player at the listed seconds. Each sheet samples the last three seconds before the cut, six points across the skipped interval and the first three seconds after the cut. The player buttons seek into the source. **joins.json** contains the underlying data. High priority includes speech edges, skipped events, questionable purchases and abrupt health changes. Medium includes commentary, nearby events and inventory changes. Low only means no such evidence. Watch all joins and inspect the full gaps where needed. Gold is estimated from item recipes, not read directly.
 
-**QC-final.json**, **QC-review.json** or **QC-draft.json** accompanies each export. Technical failures such as decode errors or length mismatches stop replacement of the MP4. Check warnings for black or frozen frames, prolonged silence, peaks, potentially repeated audio, sampled mix alignment, missing isolated speech, icons and shop cues. The alignment check compares the pre-encode mix with the export. It cannot detect sync errors already present in the recording. Stereo downmix, quiet commentary, very short shots and loud fights can produce ambiguous results. Verify every flagged passage and watch the final export in full. A clean report cannot certify editorial quality.
+### Verifying an export
+
+Open **QC.html** for the most recently inspected or verified report in that folder. Each normal export also has its own HTML and JSON pair, such as **QC-final.html** and **QC-final.json**. Join reels have their own folder and list the selected join numbers. A separately named mastered copy gets its own reports beside it. Technical failures such as decode errors or length mismatches stop replacement of the MP4. Check any separate `*.failed.json` and `*.failed.html` reports against the attempt time.
+
+The report is a snapshot. To compare the current file's name, size and SHA-256 with the saved report, run the first command below. A match verifies identity only. A changed file is **stale** and missing or older reports without fingerprints are **unverified**. Both return a nonzero exit code. Run the second command to inspect an existing MP4 without rendering or changing it. Substitute your actual paths and add `--mode draft` or `--mode review` for previews.
+
+~~~powershell
+.\.league-env\Scripts\python.exe LeagueTools\qc.py --verify "Edits\League\Match #2\Match #2.mp4"
+.\.league-env\Scripts\python.exe LeagueTools\qc.py --recheck "Edits\League\Match #2\Master.mp4"
+~~~
+
+A recheck replaces the reports for that filename and mode. Save the original JSON first if you want to keep it. If only the audio was mastered and the cuts are identical, append `--reference "Edits\League\Match #2\QC-final.json"` using the original Package 2B export report. The reference supplies expected shots and settings. Matching frame count and dimensions alone cannot prove the cuts are the same. Without a reference, timeline checks remain unverified. The temporary pre-encode mix disappears after export, so standalone QC cannot repeat that comparison.
+
+Review the status, usable and expected samples, measurements and listening suggestions for each check. Inspect black or frozen frames, prolonged silence, peaks, possible repeated audio, alignment, isolated speech, icons and shop cues. A single mixed track makes isolated mic comparison inapplicable. Missing expected evidence leaves it unverified. Sampled alignment cannot detect sync errors already present in the recording. Stereo downmix, quiet commentary, very short shots and loud fights can produce ambiguous results. Verify every flagged passage and watch the final export in full.
 
 ### Persisting decisions
 
