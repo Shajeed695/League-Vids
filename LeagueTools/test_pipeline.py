@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from detectors import HUD
 from hud_geometry import STANDARD
@@ -85,22 +86,127 @@ class Workflow(unittest.TestCase):
                     src, out, shots, {}, None, "libx264", mode=mode, release=release
                 )
 
+            audio_dir = out / "render-cache/audio"
+
+            def metrics():
+                return json.loads(
+                    (out / "benchmarks.jsonl").read_text().splitlines()[-1]
+                )
+
             for mode, width, count in [("draft", 960, 61), ("review", 1280, 122)]:
                 video, audio = probe(render(mode))
                 self.assertEqual(
                     (video["width"], int(video["nb_frames"])), (width, count)
                 )
                 self.assertAlmostEqual(float(audio["duration"]), 122 / 60, places=2)
+                self.assertEqual(
+                    metrics()["hits"]["audio"], 0 if mode == "draft" else 2
+                )
+                self.assertEqual(len(list(audio_dir.glob("*.wav"))), 2)
+            original = {p: p.read_bytes() for p in audio_dir.glob("*.wav")}
+            self.assertEqual(metrics()["audio_cache"]["cross_mode"], 2)
+            self.assertEqual(
+                metrics()["audio_cache"]["avoided_duplication_bytes"],
+                sum(map(len, original.values())),
+            )
+            shots[1]["frames"][1] += 4
+            render("review")
+            self.assertEqual(metrics()["hits"], dict(video=1, audio=1))
+            self.assertEqual(len(list(audio_dir.glob("*.wav"))), 3)
+            shots[1]["frames"][1] -= 4
+            render("review")
+            self.assertEqual(set(audio_dir.glob("*.wav")), set(original))
+            shots[1]["frames"][1] += 2
+            with patch("qc.certify_export", side_effect=RuntimeError("failed QC")):
+                with self.assertRaisesRegex(RuntimeError, "failed QC"):
+                    render("review", True)
+            self.assertTrue(all(p.read_bytes() == data for p, data in original.items()))
+            # A failed release must leave the previous review's references
+            # intact even after the draft releases its own copy.
+            shots[1]["frames"][1] -= 2
+            render("draft", True)
+            self.assertTrue(all(p.exists() for p in original))
+            render("draft")
             shots[1]["frames"][1] += 2
             render("review", True)
-            last = json.loads((out / "benchmarks.jsonl").read_text().splitlines()[-1])
-            self.assertEqual(last["hits"], dict(video=1, audio=1))
+            self.assertEqual(set(audio_dir.glob("*.wav")), set(original))
             self.assertFalse(list((out / "render-cache/review").iterdir()))
             self.assertFalse((out / f"{out.name}.mp4").exists())
 
             shots[1]["frames"][1] -= 2
-            cached = next((out / "render-cache/draft").glob("*.wav"))
-            cached.write_bytes(cached.read_bytes()[:-8])
-            render("draft")
-            last = json.loads((out / "benchmarks.jsonl").read_text().splitlines()[-1])
-            self.assertEqual(last["hits"], dict(video=2, audio=1))
+            cached = next(iter(original))
+            data = original[cached]
+            for damaged in (data[:-8], data[:-1] + bytes([data[-1] ^ 1])):
+                cached.write_bytes(damaged)
+                render("draft")
+                self.assertEqual(metrics()["hits"], dict(video=2, audio=1))
+                self.assertEqual(metrics()["audio_cache"]["repaired"], 1)
+                self.assertEqual(cached.read_bytes(), data)
+            render("draft", True)
+            self.assertFalse(list(audio_dir.glob("*.wav")))
+
+    def test_stem_changes_and_uncertain_references(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            src = out / "stems.mp4"
+            ff(
+                "-f",
+                "lavfi",
+                "-i",
+                "color=s=320x180:r=60:d=4",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=sample_rate=48000:duration=4",
+                "-map",
+                "0:v",
+                "-map",
+                "1:a",
+                "-map",
+                "1:a",
+                "-map",
+                "1:a",
+                "-ac",
+                2,
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                src,
+            )
+            shots = [dict(frames=[i, i + 60], item=None) for i in (0, 120)]
+            audio = out / "render-cache/audio"
+            config = {"mic_db": -2}
+
+            def render(mode, expected, release=False):
+                export(
+                    src,
+                    out,
+                    shots,
+                    {},
+                    None,
+                    "libx264",
+                    mode=mode,
+                    mix_config=config,
+                    release=release,
+                )
+                row = json.loads(
+                    (out / "benchmarks.jsonl").read_text().splitlines()[-1]
+                )
+                self.assertEqual(row["hits"]["audio"], expected)
+                return row["audio_cache"]
+
+            render("draft", 0)
+            render("review", 2)
+            protected = set(audio.glob("*.wav"))
+            config["bridges"] = [[0.2, 0.6, 1.2]]
+            render("review", 1)
+            config["mic_db"] = -4
+            render("review", 0)
+            self.assertEqual(len(list(audio.glob("*.wav"))), 4)
+            index = audio / "references.json"
+            index.write_text("{}")
+            self.assertFalse(render("review", 2, True)["references_reliable"])
+            index.unlink(missing_ok=True)
+            self.assertFalse(render("review", 2, True)["references_reliable"])
+            self.assertTrue(all(p.exists() for p in protected))

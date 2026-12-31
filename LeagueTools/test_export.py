@@ -1,6 +1,7 @@
 """Short synthetic FFmpeg tests. No recording, music or sound asset is needed."""
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -82,7 +83,7 @@ class ExportTest(unittest.TestCase):
                     (out / "benchmarks.jsonl").read_text().splitlines()[-1]
                 )
                 (video,) = cache.glob("*.mov")
-                (audio,) = cache.glob("*.wav")
+                (audio,) = (cache.parent / "audio").glob("*.wav")
                 return metrics["hits"], video, audio
 
             def unavailable_amf(*args, **kwargs):
@@ -149,7 +150,7 @@ class ExportTest(unittest.TestCase):
             levels = []
             for sound in (None, cue):
                 export(src, out, shots, catalog, sound, "libx264")
-                (path,) = (out / "render-cache/final").glob("*.wav")
+                (path,) = (out / "render-cache/audio").glob("*.wav")
                 with wave.open(str(path), "rb") as wav:
                     self.assertEqual(wav.getnframes(), 96000)
                     pcm = np.frombuffer(wav.readframes(96000), "<i2").astype(float)
@@ -213,6 +214,27 @@ class ExportTest(unittest.TestCase):
                 ("h264", "180", "aac"),
             )
             self.assertFalse(list(out.glob("*.mlt")))
+            export(
+                src,
+                out,
+                shots,
+                {"test": {"icon": np.full((48, 48, 3), 220, np.uint8)}},
+                silence,
+                "libx264",
+                shop_db=-3,
+            )
+            metrics = json.loads(
+                (out / "benchmarks.jsonl").read_text().splitlines()[-1]
+            )
+            self.assertEqual(metrics["hits"], dict(video=3, audio=2))
+
+            # Replacing the cue in place must invalidate only the purchase,
+            # even if file size and modification time appear unchanged.
+            stamp = silence.stat()
+            with silence.open("r+b") as stream:
+                stream.seek(-100, 2)
+                stream.write(b"\x01")
+            os.utime(silence, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
             export(
                 src,
                 out,

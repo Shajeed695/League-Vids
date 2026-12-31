@@ -258,6 +258,9 @@ def historical_runs(path):
             run["render"] = {
                 k: row[k] for k in ("mode", "clips", "seconds", "hits", "cache_bytes")
             }
+            for k in ("audio_cache", "video_bytes_by_mode"):
+                if k in row:
+                    run["render"][k] = row[k]
         if row["stage"] == "pipeline":
             runs.append(dict(run, elapsed_s=row["seconds"], output_bytes=row["bytes"]))
     return runs

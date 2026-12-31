@@ -68,7 +68,7 @@ Append these options to the run.py command after the source and optional CSV. Th
 | --mode review | 1280×720 at 60 fps for timing and effects. |
 | --mode final | Source resolution at 60 fps. Use 1920×1080 OBS footage for the channel. |
 | --mode review --joins 1 4 | A separate reel of joins 1 and 4 with up to three seconds either side. Available in draft and review modes. The first shot of each pair omits its own earlier incoming effect. |
-| --release-cache | After a successful export, discard the selected render cache. Other modes, decisions, analysis and MP4s stay intact. |
+| --release-cache | After a successful export, release this mode's video and its share of the audio cache. Other modes, decisions, analysis and MP4s stay intact. |
 
 Draft and review files have separate suffixes. The join reel has its own numbered subfolder. Review files in the parent always describe the full proposed edit. Keep manual CSVs separate. Plan-only still updates those reports.
 
@@ -116,7 +116,11 @@ Changing only the speech track reuses all three proxies, clock readings, HUD, ga
 
 The standard HUD layout lives in [hud_geometry.py](LeagueTools/hud_geometry.py). The cyan rectangle on the calibration sheet marks the inventory pixels used by both readers. Check it against the actual slots. [detectors.py](LeagueTools/detectors.py) holds recognition and event confirmation defaults. Neither file introduces new match settings. The first run after this change rebuilds preparation and dependent analysis. Keep **hud-filter.json** beside **hud.mkv** so the tools can verify the crop graph before reuse.
 
-**render-cache** holds independently keyed video segments and PCM audio. Only changed segments are encoded again. The final audio is assembled and encoded once per export. Old segments in the same mode are retired after successful replacement. Use --release-cache on the last export or delete the disposable render-cache folder after approval. Allow space for the cache, temporary audio and the completed MP4. Never remove matches.sqlite3 during cleanup.
+**render-cache** keeps video in separate draft, review and final folders. All three modes share compatible WAVs in `render-cache/audio/`. Join previews have their own cache. The first export after upgrading rebuilds older mode-specific audio on demand. Each export validates the WAVs, repairs damaged segments, assembles the timeline and encodes AAC once.
+
+After successful QC the editor retires obsolete segments. Use `--release-cache` on the last export of a mode. Audio stays available while another mode needs it. If the reference index is missing or damaged, the editor keeps uncertain files. To reclaim all space after approval, close any running exports and delete only the disposable `render-cache` folder. Allow space for the cache, temporary audio and the completed MP4. Never remove `matches.sqlite3` during cleanup.
+
+In `benchmarks.jsonl`, the render row's `cache_bytes` now covers the whole output cache. Older rows counted only the selected mode. Use `video_bytes_by_mode` for video and `audio_cache` for unique WAV bytes, avoided duplication, repairs and reuse by mode. Audio processing time covers segment generation, validation and assembly. AAC encoding and QC are separate from that figure. Run one export at a time per output folder.
 
 **benchmarks.jsonl** appends measured stage times, cache hits, bytes, clip counts, review priorities, detected and skipped events, transcription retries, decisions and QC warnings. Rendering time includes QC. Pipeline time includes all stages. Byte counts describe files on disk, not peak disk or memory usage. These metrics cannot measure ChatGPT billing or count undetected gameplay.
 

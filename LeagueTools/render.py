@@ -10,9 +10,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from audio_cache import PCM_FORMAT, PCM_RECIPE_VERSION, SharedAudioCache, file_hash
 from encoding_profiles import video_options
 from mix import PADDING_SAMPLES, gain, mix_filters
-from pipeline import code, record, signature, version
+from pipeline import code, record, signature
 
 
 def purchase_icon(image, size):
@@ -44,18 +45,6 @@ def probe(path):
             ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)]
         )
     )["streams"]
-
-
-def complete_audio(path, samples):
-    """Check both the WAV header and the last physical sample before reuse."""
-    try:
-        with wave.open(str(path), "rb") as wav:
-            if wav.getparams()[:4] != (2, 2, 48000, samples):
-                return False
-            wav.setpos(samples - 1)
-            return len(wav.readframes(1)) == 4
-    except (OSError, EOFError, wave.Error):
-        return False
 
 
 def export(
@@ -117,8 +106,14 @@ def export(
         except sp.CalledProcessError:
             encoder = "libx264"
     options = video_options(mode, encoder)
-    with tempfile.TemporaryDirectory(dir=out) as temp:
+    with (
+        SharedAudioCache(cache.parent, mode) as audio_cache,
+        tempfile.TemporaryDirectory(dir=out) as temp,
+    ):
         tmp = Path(temp)
+        lookup_start = time.perf_counter()
+        cue_hash = file_hash(sound) if sound and any(s["item"] for s in shots) else None
+        audio_cache.metrics["lookup_validation_s"] += time.perf_counter() - lookup_start
         files = []
         waves = []
         frames = 0
@@ -163,7 +158,10 @@ def export(
             # Stem spans already include codec tolerance. Allow only rounding
             # between individually trimmed bridge spans in the assembled mix.
             padding = (
-                1 + len(mix_config.get("bridges", []))
+                1 + sum(
+                    a < last / 60 and b > first / 60
+                    for a, b, _ in mix_config.get("bridges", [])
+                )
                 if mix_config
                 else PADDING_SAMPLES
             )
@@ -243,18 +241,18 @@ def export(
                 files.append(f"file '../render-cache/{mode}/{part.name}'")
             audio_key = signature(
                 digest,
-                renderer,
+                PCM_RECIPE_VERSION,
+                PCM_FORMAT,
                 first,
                 last,
                 audio,
                 audio_version,
                 delta,
                 window,
-                version(cue) if cue else None,
+                cue_hash if cue else None,
             )
-            wav = cache / (audio_key + ".wav")
-            if not complete_audio(wav, count * 800):
-                pending = tmp / "audio.wav"
+
+            def generate(pending):
                 ff(
                     "-xerror",
                     *audio_args,
@@ -267,15 +265,12 @@ def export(
                     "pcm_s16le",
                     pending,
                 )
-                if not complete_audio(pending, count * 800):
-                    raise RuntimeError(
-                        f"Incomplete audio for source frames {first}–{last}"
-                    )
-                pending.replace(wav)
-            else:
+
+            wav, hit = audio_cache.get(audio_key, count * 800, tmp, generate)
+            if hit:
                 hits["audio"] += 1
-            used.add(wav)
             waves.append(wav)
+        assembly_start = time.perf_counter()
         with wave.open(str(tmp / "mix.wav"), "wb") as mix:
             mix.setparams((2, 2, 48000, 0, "NONE", "NONE"))
             for wav in waves:
@@ -284,6 +279,7 @@ def export(
                         mix.writeframesraw(block)
             if mix.getnframes() != frames * 800:
                 raise RuntimeError("Unexpected audio cache length")
+        audio_cache.metrics["assembly_s"] += time.perf_counter() - assembly_start
         manifest = tmp / "parts.txt"
         manifest.write_text("\n".join(files) + "\n", encoding="utf8")
         final = tmp / "match.mp4"
@@ -344,22 +340,31 @@ def export(
                 "shop_db": shop_db,
             },
         )
-    for path in cache.iterdir():
-        if (
-            (release or path not in used)
-            and path.suffix in (".mov", ".wav")
-            and len(path.stem) == 64
-            and all(c in "0123456789abcdef" for c in path.stem)
-        ):
-            path.unlink()
-    record(
-        out,
-        "render",
-        start,
-        mode=mode,
-        hits=hits,
-        clips=len(shots),
-        seconds_out=frames / 60,
-        cache_bytes=sum(p.stat().st_size for p in cache.iterdir()),
-    )
+        audio_cache.publish(release)
+        for path in cache.iterdir():
+            if (
+                (release or path not in used)
+                and path.suffix in (".mov", ".wav")
+                and len(path.stem) == 64
+                and all(c in "0123456789abcdef" for c in path.stem)
+            ):
+                path.unlink()
+        video_bytes = {
+            name: sum(p.stat().st_size for p in (cache.parent / name).glob("*.mov"))
+            for name in ("draft", "review", "final")
+        }
+        record(
+            out,
+            "render",
+            start,
+            mode=mode,
+            hits=hits,
+            clips=len(shots),
+            seconds_out=frames / 60,
+            cache_bytes=sum(
+                p.stat().st_size for p in cache.parent.rglob("*") if p.is_file()
+            ),
+            video_bytes_by_mode=video_bytes,
+            audio_cache=audio_cache.statistics(),
+        )
     return result
