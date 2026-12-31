@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) implements review rotation, export identity and standalone QC. The creator approved the shop limiter correction. Package 2C is proposed separately from Phase B.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. The creator selected both [Package 2C](#package-2c-late-start-recordings) design choices. Investigation is pending.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -131,13 +131,22 @@ The full run used an isolated code copy. The final integrity module added a zero
 
 On the Match #2 Pickaxe return, the post-cue background matched the no-cue version within 0.001 dB in both PCM and decoded AAC. The six-second review retained all 360 frames, identical decoded video, cue timing and both mic samples. The cached automatic cuts and protected intervals matched Package 1. A separate loud fight peaked at 0.960 in PCM and 0.968 after AAC decoding, below full scale. Listening covered the old and new preview. No historical edits were remixed. Detector work, automatic mastering and performance redesign remain separate.
 
+### Package 2C late-start recordings
+
+The creator chose [B for both decisions](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action). The following work is independent of the Riot recorder. Wait for a request to begin 2C.1. Present findings before changing production behaviour.
+
+1. **2C.1 · Reproduce and measure.** Use isolated Match #2 excerpts with shifted recording origins and synthetic score sequences. Compare a normal start, existing non-zero scores, a counter above five, an opening fight, an opening death screen, an obscured scoreboard, an immediate legitimate kill and a misread first score. Compare against the same moments in the full recording. Record detected events, protected intervals, cut boundaries and transitions with timestamps. Separate recognition failures from planner errors. Report results and request approval for any detector change.
+2. **2C.2 · Establish the baseline.** If confirmed and authorised, initialise from a stable, validated score. Check subsequent changes, delayed readings and recovery from noise. Preserve genuine early events supported by the footage.
+3. **2C.3 · Protect uncertain action.** Use independent gameplay evidence and speech to retain ambiguous openings. Verify death and respawn handling and the first genuine reset.
+4. **2C.4 · Explain the opening.** Propose calibration and review fields for the estimated starting game time, first reliable KDA and source timestamp, starting state, uncertainty and suggested review interval.
+5. **2C.5 · Verify independently.** Check both existing regression collections and the new cases. Historical scores must not create events or suppress later real changes. Preserve correct full-match behaviour, genuine opening action, manual CSV priority, audio and rendering. Match #3 can provide later independent validation without deliberately starting late.
+
 ### Video-only recommendations
 
-These packages are proposals awaiting creator approval. They are separate from editorial Phases 3A–3D. Keep Phase B on its existing hold.
+Package 3 remains a proposal awaiting creator approval. Keep Phase B on its existing hold.
 
 | Proposed order | Work | Acceptance evidence |
 | --- | --- | --- |
-| 2C · Late starts | Reproduce the suspected initial KDA issue before proposing a detector change. | Compare a mid-game opening with existing scores against an observed early score change. Preserve ambiguous action. Seek separate approval for any detector change. |
 | 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |
 
 Longer term, evaluate versioned render plans, reuse of verified complete exports, smaller video segments and reproducible audio finishing. For future timing comparisons, record storage stalls, response times and competing transfers where measurable. Flag affected runs and repeat under comparable conditions before attributing a slowdown to the editor.

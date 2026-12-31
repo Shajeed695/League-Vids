@@ -8,7 +8,9 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 
 For development tasks, read the [Development Roadmap](Development%20Roadmap.md) for priorities, status and validation plans, then [Design Decisions](Design%20Decisions.md) for the reasoning, proposed values and exceptions. Resume from these documents after compaction or in a fresh session. Check the latest creator instructions and repository state before acting.
 
-**Resume after Package 2B.** All three [agreed choices](Design%20Decisions.md#25-package-2b-review-and-quality-control) are implemented. See [verification results](Development%20Roadmap.md#package-2b-review-and-quality-control). The creator approved disabling automatic levelling in the shop limiter. Preserve `level=0`, the 0.96 ceiling and the 120 ms cue delay. Package 2C is a proposed investigation of late starts. Wait for a request before proceeding.
+**Resume at [Package 2C](Development%20Roadmap.md#package-2c-late-start-recordings).** The creator chose [B for both decisions](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action). Establish a stable initial KDA and conservatively protect uncertain opening action with review prompts. The investigation and implementation have not started. When requested, run 2C.1 on isolated Match #2 and synthetic cases. Present the measured editing impact before seeking separate approval for detector changes. No new recording is needed.
+
+**Completed through `8c79360` on GitHub.** [Package 2B and the shop limiter correction](Development%20Roadmap.md#package-2b-review-and-quality-control) passed 107 tests. Preserve `level=0`, the 0.96 ceiling and the 120 ms cue delay.
 
 **Separate workstreams.** Phase B is the optional Riot recorder. Keep B1 on hold pending Riot clarification and creator approval. Preserve the [Match #3 intervention baseline](Development%20Roadmap.md#match-3-editorial-intervention-baseline) independently of review rotation when the next edit is requested.
 

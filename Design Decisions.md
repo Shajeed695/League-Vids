@@ -337,7 +337,7 @@ All measured cache and export checks passed. The audit also identified cases out
 
 Keep a complete review available if generation fails. Record the exact media identity, checks performed and sampling coverage alongside QC. Match #2's original QC describes audio before separate mastering. A later remux or mastering pass needs fresh verification of the delivered file. Preserve the full editorial watch and listen.
 
-The measured shop adjustment was −2.9999 dB and the Pickaxe disappeared in the sampled suppression comparison. The same PCM comparison showed about 0.35 dB more gain on the underlying mix with the cue path active. Check limiter behaviour across quiet and loud examples before changing it. The audible impact remains unverified.
+The measured shop adjustment was −2.9999 dB and the Pickaxe disappeared in the sampled suppression comparison. The same PCM comparison showed about 0.35 dB more gain on the underlying mix with the cue path active. See [the subsequent limiter investigation and approved correction](#25-package-2b-review-and-quality-control).
 
 ### Performance experiments in priority order
 
@@ -380,3 +380,16 @@ The creator selected **B for all three decisions**. See [the roadmap](Developmen
 **Shop cue finding.** Automatic levelling in the cue path's FFmpeg limiter explains the Package 1 gain. Six Match #2 passages without active peak reduction measured +0.354575 dB against the no-cue bed, matching `20 × log10(1 / 0.96)`. The gain was present even before the sound. The experimental `level=0` removed the lift. On a loud fight the limiter still reduced peaks, so the RMS differences against the unprocessed bed were +0.161 dB and −0.194 dB respectively. Across seven passages and a boosted stress case, multiplying the current floating-point result by 0.96 reproduced the experimental output within 0.00000006. The two ceiling values were 1.0 and 0.96. Both cue delays measured exactly 120 ms.
 
 **Approved correction.** The creator approved setting `level=0` in the shop limiter only. Keep the cue input gain, delay and limiter threshold unchanged. This preserves cue-to-game balance and removes the shot-wide lift. Lowering `shop_db` alone cannot correct the underlying gain. The regression test compares the same tone with the cue path disabled and enabled using a silent cue. It checks the pre-encode background level within 0.01 dB and the exact sample count. Continue checking decoded AAC peaks separately because encoding can introduce overshoots.
+
+## 26. Package 2C opening score and uncertain action
+
+The creator sometimes starts recording after gameplay begins and selected **B for both decisions**. The [investigation plan](Development%20Roadmap.md#package-2c-late-start-recordings) awaits a request to proceed. No change to detection or cutting has been authorised.
+
+**Evidence so far.** `hud.measure` waits for stable visual fields before OCR. `planner.detect` currently compares the first valid score against 0/0/0 and rejects changes above five in any field. An initial 3/2/4 could therefore suggest a kill, death and assist at the start. An initial 7/2/3 could leave later scores rejected against zero. The effect on actual edits remains unmeasured.
+
+| Decision | Approved choice B | Reason |
+| --- | --- | --- |
+| Opening KDA | Establish a stable, validated initial reading automatically. | A single OCR error can distort later comparisons. Routine manual score entry would add work. Evaluate the existing stability check before adding new thresholds. |
+| Uncertain openings | Conservatively protect potentially meaningful action and flag it for review. | A first score alone cannot date a kill. Health, enemy activity, abilities and commentary can support retention without inventing an event or imposing a fixed opening length. |
+
+Distinguish a score already present at the start from a change observed after a reliable reading. An increase of two assists between readings does not establish two exact timestamps. Keep negative game and wave origins valid. No confidence threshold or protection duration has been agreed.
