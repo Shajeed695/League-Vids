@@ -162,21 +162,32 @@ def audio_window(audio, last):
     return data
 
 
-def validate_prepared(out, streams, track, *, deep=True):
-    video_duration, audio_duration = source_durations(streams, track)
-    count = expected_frames(video_duration)
+def validate_prepared_audio(out, video_duration, audio_duration, track):
     try:
         recorded_track = read(out / "speech_track.json")
         if type(recorded_track) is not int or recorded_track != track:
             raise ValueError("speech_track.json differs from the selected audio track")
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Invalid prepared analysis markers: {exc}") from exc
+    validate_voice(out / "voice.wav", video_duration, audio_duration)
+
+
+def validate_prepared_video(out, video_duration, *, deep=True):
+    count = expected_frames(video_duration)
+    try:
         if read(out / "hud-filter.json") != STANDARD.filter:
             raise ValueError("hud-filter.json differs from the current HUD profile")
     except (OSError, ValueError) as exc:
         raise ValueError(f"Invalid prepared analysis markers: {exc}") from exc
-    validate_voice(out / "voice.wav", video_duration, audio_duration)
     for name, size in (
         ("scan.avi", STANDARD.overview_size),
         ("field.avi", STANDARD.field_size),
         ("hud.mkv", STANDARD.proxy_size),
     ):
         validate_video(out / name, size, count, deep=deep)
+
+
+def validate_prepared(out, streams, track, *, deep=True):
+    video_duration, audio_duration = source_durations(streams, track)
+    validate_prepared_audio(out, video_duration, audio_duration, track)
+    validate_prepared_video(out, video_duration, deep=deep)

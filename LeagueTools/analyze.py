@@ -6,50 +6,44 @@ from pathlib import Path
 from detectors import CLOCK
 from hud_geometry import STANDARD
 from matches import edit_dir
+from pipeline import code, read, stage, write
 
 root = Path(__file__).resolve().parents[1]
-src = Path(sys.argv[1]).resolve()
-out, digest = edit_dir(src)
-out.mkdir(parents=True, exist_ok=True)
 models = root / "Models"
-mode = sys.argv[2]
 
 
-def save(name, data):
+def save(out, name, data):
     (out / name).write_text(json.dumps(data, indent=1), encoding="utf8")
 
 
-if mode == "prepare":
+def prepare_media(src, out, digest, cfg):
+    """Prepare independent video proxies and selected transcription audio."""
+    from hud import FILTER
+    from integrity import (
+        source_durations,
+        validate_prepared_audio,
+        validate_prepared_video,
+    )
+    from render import probe
+    from validation import speech_track
+
     key = {"match": out.name, "sha256": digest}
     meta = out / "source.json"
-    if meta.exists() and json.loads(meta.read_text()) != key:
-        sys.exit(
+    if meta.exists() and read(meta) != key:
+        raise ValueError(
             "Source changed. Rename the recording or archive the existing edit directory first."
         )
-    save("source.json", key)
-    from render import probe
+    write(meta, key)
 
     streams = probe(src)
     tracks = sum(s["codec_type"] == "audio" for s in streams)
-    settings = out / "settings.json"
-    cfg = (
-        json.loads(settings.read_text(encoding="utf-8-sig"))
-        if settings.exists()
-        else {}
-    )
-    track = cfg.get("speech_track", 2 if tracks in (3, 4) else 1)
-    if type(track) is not int or not 1 <= track <= tracks:
-        sys.exit(
-            "Check speech_track in settings.json against the recording's audio tracks"
-        )
+    track = speech_track(cfg, streams)
+    video_duration, audio_duration = source_durations(streams, track)
     print(
-        f"Transcribing audio track {track} of {tracks}. Export uses track 1 unless a stem mix is configured."
+        f"Transcribing audio track {track} of {tracks}. Export uses track 1 unless a stem mix is configured.",
+        flush=True,
     )
-    from hud import FILTER
-    from integrity import source_durations, validate_prepared
-    from pipeline import code, stage, write
 
-    source_durations(streams, track)
     # Share one decoder across the overview and lossless HUD crops.
     field_size = ":".join(map(str, STANDARD.field_size))
     overview_size = ":".join(map(str, STANDARD.overview_size))
@@ -64,7 +58,7 @@ if mode == "prepare":
         + "[hud]"
     )
 
-    def prepare():
+    def prepare_video():
         sp.run(
             [
                 "ffmpeg",
@@ -99,6 +93,21 @@ if mode == "prepare":
                 "-threads",
                 "4",
                 str(out / "hud.mkv"),
+            ],
+            check=True,
+        )
+        write(out / "hud-filter.json", FILTER)
+
+    def prepare_audio():
+        sp.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-xerror",
+                "-y",
+                "-i",
+                str(src),
                 "-map",
                 f"0:a:{track - 1}",
                 "-ac",
@@ -110,29 +119,36 @@ if mode == "prepare":
             check=True,
         )
         write(out / "speech_track.json", track)
-        write(out / "hud-filter.json", FILTER)
 
+    # Both stages must succeed, but their validity is independent. A legacy
+    # combined "prepare" entry cannot establish either branch's validity.
     stage(
         out,
-        "prepare",
-        [digest, track, graph, code("analyze"), code("integrity")],
+        "prepare_video",
+        [digest, graph, code("analyze"), code("integrity")],
         [
             "scan.avi",
             "field.avi",
             "hud.mkv",
-            "voice.wav",
-            "speech_track.json",
             "hud-filter.json",
         ],
-        prepare,
-        validate=lambda deep: validate_prepared(out, streams, track, deep=deep),
+        prepare_video,
+        validate=lambda deep: validate_prepared_video(out, video_duration, deep=deep),
     )
-elif mode == "speech":
-    from commentary import transcribe
-    from pipeline import read
+    stage(
+        out,
+        "prepare_audio",
+        [digest, track, code("analyze"), code("integrity")],
+        ["voice.wav", "speech_track.json"],
+        prepare_audio,
+        validate=lambda deep: validate_prepared_audio(
+            out, video_duration, audio_duration, track
+        ),
+    )
+    return video_duration, audio_duration
 
-    transcribe(out, models, read(out / "settings.json", {}))
-elif mode == "ocr":
+
+def clock(out):
     import cv2
 
     video = cv2.VideoCapture(str(out / "hud.mkv"))
@@ -142,8 +158,8 @@ elif mode == "ocr":
         video.get(cv2.CAP_PROP_FRAME_COUNT)
         <= CLOCK.first_seconds * STANDARD.sample_rate
     ):
-        save("clock.json", [])
-        sys.exit(0)
+        save(out, "clock.json", [])
+        return
     import easyocr
     import torch
 
@@ -174,5 +190,20 @@ elif mode == "ocr":
             )
             words = reader.readtext(img, allowlist=CLOCK.allowlist, detail=0)
             rows.append([t, words])
-    save("clock.json", rows)
+    save(out, "clock.json", rows)
     print(rows)
+
+
+if __name__ == "__main__":
+    src = Path(sys.argv[1]).resolve()
+    out, digest = edit_dir(src)
+    out.mkdir(parents=True, exist_ok=True)
+    mode = sys.argv[2]
+    if mode == "prepare":
+        prepare_media(src, out, digest, read(out / "settings.json", {}))
+    elif mode == "speech":
+        from commentary import transcribe
+
+        transcribe(out, models, read(out / "settings.json", {}))
+    elif mode == "ocr":
+        clock(out)

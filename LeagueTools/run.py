@@ -4,9 +4,11 @@ import sys
 import time
 from pathlib import Path
 
-from detectors import CLOCK, OVERVIEW
+from analyze import prepare_media
+from detectors import CLOCK
 from hud_geometry import STANDARD
-from pipeline import code, detector_key, record, stage, version
+from pipeline import code, detector_key, read, record, stage, version
+from scan import scan_signals
 from timeline import main
 
 tools = Path(__file__).resolve().parent
@@ -24,7 +26,18 @@ def prepare(src, out, digest, cfg, before):
             [sys.executable, str(tools / (script + ".py")), str(src), *args], check=True
         )
 
-    run("analyze", "prepare")
+    def check_source():
+        current = src.stat()
+        if (current.st_size, current.st_mtime_ns) != (
+            before.st_size,
+            before.st_mtime_ns,
+        ):
+            raise ValueError(
+                "Recording changed between stages. Stop and check the source."
+            )
+
+    check_source()
+    durations = prepare_media(src, out, digest, cfg)
 
     voice = version(out / "voice.wav")
     models = root / "Models"
@@ -33,6 +46,7 @@ def prepare(src, out, digest, cfg, before):
         "speech",
         [
             voice,
+            read(out / "speech_track.json"),
             code("commentary"),
             version(models / "tiny.en"),
             cfg.get("vocabulary", []),
@@ -53,18 +67,8 @@ def prepare(src, out, digest, cfg, before):
         ["clock.json"],
         lambda: run("analyze", "ocr"),
     )
-    stage(
-        out,
-        "signals",
-        [
-            voice,
-            version(out / "scan.avi"),
-            code("scan"),
-            detector_key(STANDARD, OVERVIEW),
-        ],
-        ["signals.json"],
-        lambda: run("scan"),
-    )
+    check_source()
+    scan_signals(out, *durations)
 
 
 if __name__ == "__main__":
