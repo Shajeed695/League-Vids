@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) shipped through `65462e3`. [Package 3C](#package-3c-shared-render-audio) is complete in `5c60362`. Discuss 3D before implementation.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) shipped through `65462e3`. [Package 3C](#package-3c-shared-render-audio) shipped through `1decfe9`. The [Package 3D](#package-3d-recording-identification) implementation is complete in `cccca98`. Discuss 3E before implementation.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -205,13 +205,36 @@ The creator selected [A for preparation and B for signals](Design%20Decisions.md
 
 **Recommendation.** Keep shared audio. Before considering 3D, weigh the measured 4.3–11.2 s source identification cost against the risk of stale recording identity. Retain full verification on registration, uncertainty, changes and final delivery.
 
+### Package 3D recording identification
+
+**Complete in `cccca98`.** The creator chose [B for both decisions](Design%20Decisions.md#30-package-3d-recording-identification). Use the [optional session](League%20Tools%20Guide.md#repeated-edits-in-one-session) for repeated revisions. Keep one-off commands for single operations. Both paths protect the recording through processing on supported Windows storage.
+
+**Match #2 planning.** Wall times include application startup for each one-off command. Session commands are measured from submission until the next prompt. The session opened in 5.138 s including full verification. All ten analysis stages hit on each plan.
+
+| Cached operation | 3C one-off (s) | 3D already open (s) |
+| --- | ---: | ---: |
+| Automatic, two runs | 9.518 / 8.952 | 4.264 / 3.951 |
+| Original manual CSV | 11.680 | 5.634 |
+| Same CSV with revised entry | 11.500 | 5.553 |
+
+The four plans took 41.65 s separately and 24.54 s together including opening, saving 17.11 s (41%). Each protected identification took about 0.003 s including registration against 4.46–4.71 s for full identification. The four-plan session skipped three full SHA-256 reads after allowing for opening, about 20.23 GB of logical hashing work. OS caching remained enabled. Physical disk traffic and stall causes were unmeasured.
+
+**Comparability.** The first valid automatic baseline stalled at 58.84 s wall with 16.69 s in preflight and 31.42 s validating cached video. Its plan matched. Use the two clean repeats for timing. An earlier archive with changed line endings invalidated the code cache and was stopped. The replacement retained the original 3C file bytes. Identification was faster than 3A and within 3C's range. These small samples support repeat use without guaranteeing timing on another recording.
+
+**Equivalence.** Automatic and manual shots, events and protected ranges matched 3C. Editing the same CSV changed the first frame from 240 to 246 and kept every other shot. Draft and review reels for joins 1, 2 and 4 each lasted 18 seconds and matched 3C's encoded H.264 and AAC streams. Both passed QC without warnings. The earlier direct-render check had no microphone track setting. The session supplied track 2 and passed sampled microphone checks, accounting for the change in preview QC.
+
+**Final export.** The session rehashed all 6,741,734,681 bytes in 4.56 s before the final command. The 23-shot final took 521.46 s against 496.41 s in 3C. Both started with no cached final video. The 3C run already had shared WAVs and 3D generated all 23. No final speedup established. The MP4 and encoded AAC were byte-identical to 3C. All 67,084 frames at 1080p60, audio sync and 11 icon and cue pairs passed. End black, initial silence and full-scale decoded audio warnings remained. Technical verification only, without a full watch or listen.
+
+**Independent checks.** Windows allowed FFmpeg, FFprobe and child reads and blocked writes, replacement and parent renames. Tests covered existing writers, interruption and restart, restored timestamps, conflicting numbers, fallback, final mismatch, input reload and isolated speech and OCR workers. Both regression manifests passed (53 files). Cached cuts, events and protection matched 3C on both matches. Historical editorial discrepancies remain open. The benchmark snapshot preceded the one-off handle lifetime fix. A fresh tester confirmed the fix, passed all 139 unit tests, Ruff and the public path check, and repeated six real plans on the committed code. Automatic, original manual and revised manual plans matched on both paths. Session commands took 4.26, 5.77 and 5.68 s against 9.02, 10.79 and 10.68 s for separate launches. Each one-off hashed the source once. The full export was not repeated after the fix.
+
+**Recommendation.** Keep sessions optional. A single operation still incurs full identification. Before any 3E change, discuss a small controlled trial that overlaps transcription with video preparation after audio extraction. In 3A the audio extraction alone took only 2.11 s against 127 s for transcription. Measure contention and responsiveness, keep one cache writer and retain sequential operation as the default pending evidence. No 3E implementation is approved. Keep evidence private under `Edits/P3D-*`.
+
 ### Later Package 3 proposals
 
 These experiments await separate decisions. Establish a current baseline for each, keep final QC and preserve the full editorial watch.
 
 | Package | Proposed work | Acceptance evidence |
 | --- | --- | --- |
-| 3D · Recording identification | Investigate verified identity reuse across operations in a session. | Preserve full checks for registration, changes, uncertainty and final delivery. Changed bytes must retain distinct identities. |
 | 3E · Limited concurrency | Compare sequential preparation with at most two concurrent branches initially. | Measure wall time, contention, responsiveness and failure recovery. Preserve a sequential fallback. |
 
 Suggested performance goals for evaluation are fresh planning under five minutes, cached planning consistently under 15 seconds, a track change under three minutes and a draft below 700 MB on Match #2. These are estimates for discussion, not measured results or creator requirements.
