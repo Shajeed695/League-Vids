@@ -19,7 +19,7 @@ from gameplay import battlefield, hud_read, interpret
 from hud import health, kda_fields, recall
 from hud_geometry import STANDARD
 from pipeline import signature
-from planner import detect, game_zero, plan
+from planner import assess_opening, detect, game_zero, plan
 from regions import AnchorEvidence, HudObservation, supported
 
 from regression import verify
@@ -90,7 +90,12 @@ def replay(data, end):
     events = detect(samples, data["counters"], zero)
     if "gameplay" in data:
         events = sorted(events + interpret(data["gameplay"], samples, cfg))
-    cuts, protected = plan(cfg, events, data["speech"], data["signals"], zero, end)
+    opening = assess_opening(
+        cfg, samples, data["counters"], events, data["speech"], zero, end
+    )
+    cuts, protected = plan(
+        cfg, events, data["speech"], data["signals"], zero, end, opening=opening
+    )
     return events, cuts, protected
 
 

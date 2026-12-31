@@ -10,6 +10,38 @@ from planner import reset_skip, speech_windows
 from regions import observations
 
 
+def opening_html(info):
+    zero = info["game_zero"]
+    minutes, seconds = divmod(round(abs(zero)), 60)
+    clock = f"{minutes:02}:{seconds:02}"
+    if zero > 0:
+        clock += " before game start"
+    score = info["score"] or "unavailable"
+    if info["score_time"] is not None:
+        score += f" at {info['score_time']:g}s"
+    status = "confirmed" if info["confirmed"] else "uncertain"
+    if info["confirmed_at"] is not None:
+        status += f" at {info['confirmed_at']:g}s after {info['attempts']} readings"
+    title = "Late recording start" if info["late"] else "Recording start"
+    html = [
+        f"<h3>{title}</h3><p>Estimated game time {clock} · {escape(info['state'])} · "
+        f"Initial KDA {escape(score)} ({status}). {escape(info['reason'])}</p>"
+    ]
+    if info["evidence"]:
+        result = "Retained" if info.get("retained") else "Check cuts"
+        html.append(
+            f"<p>{result} · opening evidence through {info['protect_until']:g}s "
+            f"({escape(', '.join(info['evidence']))}).</p>"
+        )
+    if info["review"]:
+        a, b = info["review"]
+        html.append(
+            f'<p class="high"><button onclick="jump({a})">Review opening {a:g}–{b:g}s</button>'
+            " Check action, commentary and the first reset. Initial totals cannot date a play.</p>"
+        )
+    return "".join(html)
+
+
 def classify(left, right, shot, events, words, windows):
     flags = []
     near = [e for e in events if left - 3 <= e[0] < right + 3]
@@ -209,10 +241,12 @@ def package(
     report = read(out / "audit.json", {})
     if profile:
         html.append("<h2>Match calibration</h2>")
+        if profile.get("opening"):
+            html.append(opening_html(profile["opening"]))
         if profile.get("sheet"):
             html.append('<img src="calibration.jpg" alt="Three HUD samples">')
         html.append(
-            f"<p>Confirm champion, R, D/F slots, HUD, patch and tracks · {escape(str({k: v for k, v in profile.items() if k != 'checks'}))}</p>"
+            f"<p>Confirm champion, R, D/F slots, HUD, patch and tracks · {escape(str({k: v for k, v in profile.items() if k not in ('checks', 'opening')}))}</p>"
         )
         html.extend(f'<p class="high">{escape(n)}</p>' for n in profile["checks"])
     if report:

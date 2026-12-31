@@ -6,6 +6,7 @@ from statistics import median
 import numpy as np
 from detectors import EVENT
 from hud_geometry import STANDARD
+from opening_score import analyse
 from regions import observations
 
 
@@ -66,21 +67,26 @@ def resets(samples):
     return result
 
 
+def starts_dead(samples):
+    return len(samples) >= EVENT.empty_samples and all(
+        s.in_game and s.health == 0 for s in samples[: EVENT.empty_samples]
+    )
+
+
 def detect(samples, counters, zero):
     samples = observations(samples)
-    events = []
-    prev = (0, 0, 0)
-    for t, _, score in counters["scores"]:
-        if not re.fullmatch(r"\d{1,2}/\d{1,2}/\d{1,2}", score):
-            continue
-        now = tuple(map(int, score.split("/")))
-        change = [x - y for x, y in zip(now, prev)]
-        if min(change) < 0 or max(change) > EVENT.max_score_jump:
-            continue
-        for name, n in zip(("kill", "death", "assist"), change):
-            if n:
-                events.append((t, name, score))
-        prev = now
+    events, _ = analyse(counters, zero)
+    if starts_dead(samples):
+        # A delayed increment on the same death screen is not a new reset.
+        alive = next(
+            (
+                i / STANDARD.sample_rate
+                for i, s in enumerate(samples)
+                if s.in_game and s.alive
+            ),
+            float("inf"),
+        )
+        events = [(t, k, d) for t, k, d in events if k != "death" or t >= alive]
     for t in resets(samples):
         if not any(
             k in ("kill", "death", "assist")
@@ -310,7 +316,63 @@ def lane_start(cfg, zero):
     return cfg.get("wave_meet") if cfg.get("wave_meet") is not None else zero + 60
 
 
-def plan(cfg, events, speech, signals, zero, end):
+def assess_opening(cfg, samples, counters, events, speech, zero, end):
+    """Describe the recording boundary separately from the first in-game reset."""
+    samples = observations(samples)
+    _, info = analyse(counters, zero)
+    if samples and samples[0].in_game and samples[0].alive:
+        state = "alive"
+    elif starts_dead(samples):
+        state = "already dead"
+    else:
+        state = "unknown"
+
+    # A normal pre-wave recording can begin after game zero. Keep its wave entry.
+    historical = info["score"] not in (None, "0/0/0")
+    late = lane_start(cfg, zero) <= 0 or (zero < 0 and historical)
+    uncertain = not info["confirmed"] or state == "unknown"
+    check = late or (zero < 0 and (info["score"] is None or state == "already dead"))
+    # Reuse fight context and speech padding. Chain only evidence connected to
+    # the recording boundary, never a fixed block of quiet footage.
+    spans = []
+    kinds = {"damage", "trade", "kill", "death", "assist", "flash", "summoner", "R"}
+    if check:
+        spans = [(t - 7, t + 5, k) for t, k, _ in events if k in kinds]
+        spans.extend(
+            (t - 2, t + 2, k)
+            for t, k, _ in events
+            if k in {"Q", "W", "E", "enemy", "feed"}
+        )
+        spans.extend((a, b, "speech") for a, b in speech_windows(speech))
+    until = 0
+    evidence = set()
+    for a, b, kind in sorted(spans):
+        if a > until:
+            break
+        if b > 0:
+            until = max(until, b)
+            evidence.add(kind)
+    until = min(end, until)
+    # The review window also covers delayed readings and a visible return.
+    review_end = max(until, (info["confirmed_at"] or info["score_time"] or 0) + 1)
+    if state == "already dead":
+        review_end = max(
+            review_end, next((t + 1 for t, k, _ in events if k == "respawn"), end)
+        )
+    if info["score"] is None:
+        review_end = end
+    return dict(
+        **info,
+        game_zero=zero,
+        state=state,
+        late=late,
+        evidence=sorted(evidence),
+        protect_until=until,
+        review=[0, min(end, review_end)] if check or uncertain else None,
+    )
+
+
+def plan(cfg, events, speech, signals, zero, end, *, opening=None):
     fights = {"kill", "death", "assist", "damage", "trade", "R", "flash", "summoner"}
     coverage = {
         "damage": (7, 5),
@@ -336,6 +398,9 @@ def plan(cfg, events, speech, signals, zero, end):
                 ]
             ),
         )
+    opening_end = opening["protect_until"] if opening else 0
+    if opening_end and cfg.get("start") is None:
+        start = 0
     if not 0 <= start < end <= len(signals) / 2 + 0.5:
         raise ValueError("Check start and end against recording duration")
 
@@ -352,9 +417,10 @@ def plan(cfg, events, speech, signals, zero, end):
     safe = cfg.get("reaction_end") or finish(first + 9)
     if safe < first:
         raise ValueError("reaction_end must follow the first reset")
-    protect = [[start, max(safe, min(lane + 120, end))], [end - 16, end]] + cfg.get(
-        "keep", []
-    )
+    protect = [
+        [start, max(safe, opening_end, min(lane + 120, end))],
+        [end - 16, end],
+    ] + cfg.get("keep", [])
     protect.extend([a, b] for a, b, _, _ in cues(events, speech, cfg))
     active = []
     for t, k, _ in events:

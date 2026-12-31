@@ -23,7 +23,15 @@ from matches import edit_dir
 from pacing import suggestions
 from pipeline import code, detector_key, record, stage, version, write
 from pipeline import read as optional
-from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
+from planner import (
+    ROUGH_TARGET,
+    assess_opening,
+    detect,
+    game_zero,
+    plan,
+    reset_skip,
+    speech_windows,
+)
 from regions import observations
 from render import export, probe
 from revisions import publish, staging
@@ -342,6 +350,7 @@ def main(prepare=None):
             zero,
             version(hud_path),
             code("hud"),
+            code("opening_score"),
             code("regions"),
             code("gameplay"),
             version(DIGITS),
@@ -355,7 +364,8 @@ def main(prepare=None):
     speech = read(out / "speech.json")
     if len(samples) != expected_frames(duration):
         raise ValueError("Incomplete HUD scan")
-    events = detect(samples, read(out / "counters.json"), zero)
+    counters = read(out / "counters.json")
+    events = detect(samples, counters, zero)
     gameplay = []
     if cfg.get("gameplay", True):
         stage(
@@ -377,6 +387,7 @@ def main(prepare=None):
         gameplay = read(out / "gameplay.json")
         events = sorted(events + interpret(gameplay, samples, cfg))
     end = gameplay_end(samples, duration, cfg.get("end"))
+    opening = assess_opening(cfg, samples, counters, events, speech, zero, end)
     signals = read(out / "signals.json")
     if len(signals) != len(samples):
         raise ValueError(
@@ -385,7 +396,7 @@ def main(prepare=None):
     if cuts is not None:
         protected = []
     else:
-        cuts, protected = plan(cfg, events, speech, signals, zero, end)
+        cuts, protected = plan(cfg, events, speech, signals, zero, end, opening=opening)
         frame_ranges(cuts, duration, "Automatic timeline")
 
     def inventory_pass():
@@ -412,6 +423,7 @@ def main(prepare=None):
     profile = calibration(
         streams, cfg, samples, rows, trinkets, events, signals, track, patch
     )
+    profile["opening"] = opening
     profile["catalogue"] = dict(
         version=patch, items=len(catalog), path=f"Models/items/{patch}/item.json"
     )
@@ -426,6 +438,14 @@ def main(prepare=None):
         events,
         trinkets,
     )
+    if opening["protect_until"]:
+        opening["retained"] = shots[0]["frames"][0] == 0 and shots[0]["frames"][
+            1
+        ] >= round(opening["protect_until"] * 60)
+        if not opening["retained"]:
+            profile["checks"].append(
+                "Opening evidence extends outside the first shot. Check explicit cuts and speech."
+            )
     for prior, shot in zip(shots, shots[1:]):
         if gameplay and shot["item"]:
             shot["gold_check"] = purchase_check(

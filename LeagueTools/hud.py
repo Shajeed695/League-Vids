@@ -10,6 +10,7 @@ import numpy as np
 from detectors import HUD
 from gameplay import number
 from hud_geometry import STANDARD
+from opening_score import parse_score
 from pipeline import read, write
 from regions import AnchorEvidence, HudObservation, supported
 
@@ -157,7 +158,39 @@ def banner(frame, profile=STANDARD):
     )
 
 
-def measure(path, offset, profile=STANDARD):
+class OpeningReads:
+    """Retry OCR while the initial KDA is unresolved, using distinct samples."""
+
+    def __init__(self, recognize, sample_rate):
+        self.recognize = recognize
+        self.sample_rate = sample_rate
+        self.reads = []
+        self.last_valid = None
+        self.visible_samples = 0
+        self.confirmed = False
+
+    def observe(self, t, img, changed=False):
+        if self.confirmed or (self.reads and t <= self.reads[-1][0]):
+            return
+        self.visible_samples += 1
+        if (
+            self.visible_samples > HUD.opening_dense_seconds * self.sample_rate
+            and self.reads
+            and t - self.reads[-1][0] < HUD.opening_retry_seconds
+            and not changed
+        ):
+            return
+        score = self.recognize(img, "0123456789/")
+        self.reads.append([t, score])
+        value = parse_score(score)
+        if value is not None:
+            # Malformed OCR may occur between two matching readings. A different
+            # parseable score starts a new candidate instead.
+            self.confirmed = value == self.last_valid
+            self.last_valid = value
+
+
+def measure(path, offset, profile=STANDARD, *, opening=None):
     cap = cv2.VideoCapture(str(path))
     samples, candidates, icons = [], [], []
     last = None
@@ -190,6 +223,7 @@ def measure(path, offset, profile=STANDARD):
         samples.append(sample.to_row())
         icons.append(profile.inventory_proxy.crop(frame).copy())
         if fields is not None:
+            changed = False
             if (
                 prev is None
                 or np.max(cv2.absdiff(fields, prev).mean(axis=(1, 2)))
@@ -197,6 +231,7 @@ def measure(path, offset, profile=STANDARD):
             ):
                 prev = fields
                 new_at = t
+                changed = True
             elif t - new_at >= HUD.stable_seconds and (
                 last is None
                 or np.max(cv2.absdiff(fields, last).mean(axis=(1, 2)))
@@ -209,6 +244,9 @@ def measure(path, offset, profile=STANDARD):
                 )
                 changes.append([new_at, delta, profile.kda_ocr.crop(frame).copy()])
                 last = fields
+                changed = True
+            if opening is not None and not opening.confirmed:
+                opening.observe(t, profile.kda_ocr.crop(frame), changed)
         if (
             sample.in_game
             and t - since >= HUD.banner_spacing_seconds
@@ -221,9 +259,6 @@ def measure(path, offset, profile=STANDARD):
 
 
 def extract(path, out, offset, profile=STANDARD):
-    samples, changes, candidates, icons = measure(path, offset, profile)
-    np.save(out / "slots.npy", icons)
-    (out / "samples.json").write_text(json.dumps(samples))
     import easyocr
     import torch
 
@@ -246,6 +281,11 @@ def extract(path, out, offset, profile=STANDARD):
         )
         return "".join(res)
 
+    opening = OpeningReads(recognize, profile.sample_rate)
+    samples, changes, candidates, icons = measure(path, offset, profile, opening=opening)
+    np.save(out / "slots.npy", icons)
+    (out / "samples.json").write_text(json.dumps(samples))
+
     scores = []
     for t, delta, img in changes:
         s = recognize(img, "0123456789/")
@@ -260,7 +300,9 @@ def extract(path, out, offset, profile=STANDARD):
         ):
             banners.append([t, s])
     (out / "counters.json").write_text(
-        json.dumps(dict(scores=scores, banners=banners), indent=1)
+        json.dumps(
+            dict(scores=scores, banners=banners, opening_reads=opening.reads), indent=1
+        )
     )
     print(
         len(scores),
