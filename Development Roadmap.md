@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) is complete in `8d97c6b`. Discuss 3C before implementation.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) shipped through `65462e3`. [Package 3C](#package-3c-shared-render-audio) is complete in `5c60362`. Discuss 3D before implementation.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -185,7 +185,25 @@ The creator selected [A for preparation and B for signals](Design%20Decisions.md
 
 **Join reels.** Four 18-second reels covered joins 1, 2 and 4 in both preview modes using real AMF and x264 after a simulated AMF probe failure. The plain cut, Pickaxe pullback and Long Sword focus matched the plan. All four had identical decoded audio. Isolated microphone QC passed on full exports and was unavailable on the short reels.
 
-**Cache and next decision.** Cold exports reused zero segments. Each repeat reused all 23 video and 23 WAV segments. Changing one profile rebuilt only affected video. The same 23 WAVs occupied 214.67 MB in each mode. Sharing could save about 429 MB with all three caches present. Discuss invalidation and safe cleanup before starting 3C. Keep the original and rerun measurements, trial report, independent comparisons and join checks private under `Edits/P3B-*`.
+**Cache baseline.** Cold exports reused zero segments. Each repeat reused all 23 video and 23 WAV segments. Changing one profile rebuilt only affected video. The same 23 WAVs occupied 214.67 MB in each mode. Sharing could save about 429 MB with all three caches present. Keep the original and rerun measurements, trial report, independent comparisons and join checks private under `Edits/P3B-*`.
+
+### Package 3C shared render audio
+
+**Complete in `5c60362`.** The [shared PCM cache](Design%20Decisions.md#29-package-3c-shared-render-audio) implements the approved B, B, A choices. Match #2 used the same 23-shot manual timeline as 3B. Six serial exports started with an empty render cache and reused existing analysis. Allow at least 60 seconds between full exports.
+
+| Mode | 3B pipeline first / repeat (s) | 3C pipeline first / repeat (s) | 3C PCM first / repeat (s) | First audio use |
+| --- | ---: | ---: | ---: | --- |
+| Draft | 185.43 / 48.07 | 228.64 / 96.09 | 4.27 / 0.46 | 23 new |
+| Review | 265.34 / 159.70 | 333.31 / 178.78 | 0.29 / 0.29 | 23 shared |
+| Final | 506.00 / 174.32 | 496.41 / 214.99 | 0.40 / 0.30 | 23 shared |
+
+**Storage.** WAVs fell from 644,011,782 to 214,670,594 bytes. The full cache across three modes fell from 4,675,659,609 to 4,246,325,503 bytes including metadata, saving 429.33 MB (9.2%). Each repeat reused all 23 video and audio segments. A single mode alone gets no duplication savings.
+
+**Timing.** Isolated 3B generation took 4.68 s, warm validation 0.007 s and assembly about 0.11 s. The 3C draft spent 3.92 s generating audio. Review and final spent zero time regenerating it. PCM totals include validation and assembly, excluding AAC and QC. Full checksums add a read on hits. Five of six pipeline times increased. QC ranged from 38 to 80 s and system responsiveness varied, so these runs establish storage savings and avoided work without demonstrating an overall speedup.
+
+**Verification.** All six MP4s were byte-identical to their 3B counterparts, including encoded audio. Frame counts, timeline, 11 icons, 11 cues, isolated microphone and sync checks passed. Initial silence, ending black and decoded peak warnings were unchanged. Four AMF and x264 join reels retained identical video streams and decoded audio. Short-reel isolated microphone checks were unavailable. No full editorial watch or full-match x264 export. All 129 unit tests, 16 supplemental checks, Ruff and public checks passed. Cases included changed cuts, bridges, gains, artwork, cue replacement, damaged audio, failed publication, missing references, legacy caches and overlapping releases. Preserve private evidence under `Edits/P3C-before`, `Edits/P3C-checks` and `Edits/P3C-after`.
+
+**Recommendation.** Keep shared audio. Before considering 3D, weigh the measured 4.3–11.2 s source identification cost against the risk of stale recording identity. Retain full verification on registration, uncertainty, changes and final delivery.
 
 ### Later Package 3 proposals
 
@@ -193,7 +211,6 @@ These experiments await separate decisions. Establish a current baseline for eac
 
 | Package | Proposed work | Acceptance evidence |
 | --- | --- | --- |
-| 3C · Shared render audio | Reuse compatible PCM segments across export modes. | Verify audio identity, invalidation after mix or cut changes and safe per-mode cleanup. |
 | 3D · Recording identification | Investigate verified identity reuse across operations in a session. | Preserve full checks for registration, changes, uncertainty and final delivery. Changed bytes must retain distinct identities. |
 | 3E · Limited concurrency | Compare sequential preparation with at most two concurrent branches initially. | Measure wall time, contention, responsiveness and failure recovery. Preserve a sequential fallback. |
 

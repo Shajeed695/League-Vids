@@ -436,3 +436,15 @@ The creator approved **B for both decisions** in the [lighter preview plan](Deve
 **Software fallback.** CRF 25 and 21 reduced excerpt bytes by 58% and 32% versus CRF 18. The softer draft is suitable for pacing. Use review for detailed checks. CRF does not guarantee a file size. Preserve balanced AMF, veryfast x264, AAC at 256 kbps, the mix, transitions, icons and cue timing.
 
 **Cache behaviour.** Keep the profiles in `LeagueTools/encoding_profiles.py`. Only the resolved video options enter the video key. Changing one profile leaves compatible WAVs and other modes reusable. Both video and WAV keys include the hash of `render.py`, so upgrading can trigger a one-time rebuild of both. Keep cross-mode PCM reuse for Package 3C.
+
+## 29. Package 3C shared render audio
+
+[Package 3C](Development%20Roadmap.md#package-3c-shared-render-audio) replaces the per-mode WAV behaviour in §28. The creator chose automatic ownership tracking (B), structural checks plus checksums (B) and rebuilding disposable legacy WAVs on demand (A). Completed edits and analysis remain in place.
+
+**Scope.** Each full edit or join-preview folder has its own PCM store. Its draft, review and final exports can share a shot when the recording digest, source frames, effective tracks, mix, fades, bridges, applicable cue content and gain, PCM format and processing version agree. Visual effects, artwork and encoding profiles stay outside the audio key. Each export assembles the shots in order and encodes AAC once.
+
+**Identity.** The generated filter graph includes only bridges that overlap the shot, including its rounding allowance. Hash the cue contents once when a shot uses it. Include the mix module digest and bump `PCM_RECIPE_VERSION` when changing extraction or encoding semantics outside the graph. The video key still includes the renderer digest, so installing 3C can also rebuild video once.
+
+**Integrity.** Before assembly, check stereo 48 kHz 16-bit PCM, 800 samples per source frame, the last physical sample and a SHA-256 sidecar covering the entire WAV. A separate validation pass keeps damaged data out of the mix. Generate replacements in temporary storage and replace each complete file atomically. An interrupted pair fails validation if its checksum no longer matches.
+
+**Ownership.** One export at a time holds the output cache lock. After QC, atomically replace a checksummed `audio/references.json` containing each mode's keys. A release records an empty set for that mode. Remove only known segments with no remaining owner. Missing or invalid ownership data defers deletion until successful exports re-establish all three modes. Unclaimed files can remain after interruptions or lost metadata. The disposable folder can be removed after approval.
