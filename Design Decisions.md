@@ -418,7 +418,7 @@ The creator selected both design choices after the Package 3 walkthrough. See th
 
 ## 28. Package 3B preview encoding
 
-The creator approved **B for both decisions** in the [lighter preview plan](Development%20Roadmap.md#package-3b-lighter-previews). The values below are trial settings. The renderer still uses the same encoding options across modes. [Package 1](#23-full-workflow-benchmark-and-recommendations) measured a 2.16 GB draft and 2.31 GB final on Match #2.
+The creator approved **B for both decisions** in the [lighter preview plan](Development%20Roadmap.md#package-3b-lighter-previews). [Package 1](#23-full-workflow-benchmark-and-recommendations) measured a 2.16 GB draft and 2.31 GB final on Match #2. Both previously used the final profile.
 
 | Decision | Creator choice | Reasoning |
 | --- | --- | --- |
@@ -427,10 +427,12 @@ The creator approved **B for both decisions** in the [lighter preview plan](Deve
 
 | Mode | Existing dimensions and rate | AMD H.264 target | libx264 CRF |
 | --- | --- | ---: | ---: |
-| Draft for pacing | 960×540 at 30 fps | 4 Mbps | 25 |
-| Review for timing and effects | 1280×720 at 60 fps | 8 Mbps | 21 |
+| Draft for pacing | 960×540 at 30 fps | 4 Mbps, 6 Mbps maximum | 25 |
+| Review for timing and effects | 1280×720 at 60 fps | 8 Mbps, 12 Mbps maximum | 21 |
 | Final unchanged | Source dimensions at 60 fps | 16 Mbps, 24 Mbps maximum | 18 |
 
-**Constraints.** Preserve AAC at 256 kbps, the existing mix, transitions, icons and cue timing. Keep final AMF balanced and x264 veryfast. Preview peak rates remain open for testing. CRF controls quality and does not guarantee a file size. Lower bitrate may save storage without materially reducing decode, filtering or QC time.
+**Evidence.** Nine Match #2 excerpts covered 43 seconds per profile. All 90 video encodes preserved the expected frame counts. Against lossless filtered references, frame-weighted SSIM rose from 0.933 to 0.939 at 4 versus 3 Mbps and from 0.947 to 0.953 at 8 versus 6 Mbps. The old 16 Mbps profiles scored 0.950 and 0.961. Keep the higher preview targets for motion and HUD detail, with the final profile's 1.5× peak ratio. Sampled score, gold and purchase details remained legible. Crowded fights showed the most visible softening.
 
-**Cache behaviour.** In `LeagueTools/render.py`, video segment keys already include encoder options. Both video and WAV keys include the hash of the renderer file, so upgrading can trigger a one-time rebuild of both. Distinguish that from changing only the encoding profile within one version. Keep cross-mode PCM reuse for Package 3C.
+**Software fallback.** CRF 25 and 21 reduced excerpt bytes by 58% and 32% versus CRF 18. The softer draft is suitable for pacing. Use review for detailed checks. CRF does not guarantee a file size. Preserve balanced AMF, veryfast x264, AAC at 256 kbps, the mix, transitions, icons and cue timing.
+
+**Cache behaviour.** Keep the profiles in `LeagueTools/encoding_profiles.py`. Only the resolved video options enter the video key. Changing one profile leaves compatible WAVs and other modes reusable. Both video and WAV keys include the hash of `render.py`, so upgrading can trigger a one-time rebuild of both. Keep cross-mode PCM reuse for Package 3C.

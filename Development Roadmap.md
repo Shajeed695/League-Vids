@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. Both [Package 3B](#package-3b-lighter-previews) design choices and implementation are approved. Baseline benchmarking is paused after five exports.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) is complete in `8d97c6b`. Discuss 3C before implementation.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -171,17 +171,21 @@ The creator selected [A for preparation and B for signals](Design%20Decisions.md
 
 ### Package 3B lighter previews
 
-The creator selected [B for both decisions](Design%20Decisions.md#28-package-3b-preview-encoding) and approved implementation. Preserve historical edits, regression collections and prior benchmark evidence. Match #3 is unnecessary.
+**Complete in `8d97c6b`.** The creator chose [B for both decisions](Design%20Decisions.md#28-package-3b-preview-encoding). The same historical 23-shot Match #2 CSV, settings and decisions were used for ten baseline runs at `371b25d` and six verification runs. Analysis was cached. Cold means empty render cache for that mode. All full exports used AMD H.264. Sizes are decimal.
 
-**Restart checkpoint · 3B.1.** The isolated Match #2 baseline at `371b25d` completed draft and review cold and cached, plus final cold. Both previews reused all 23 video and audio segments on repeat. Timing was affected by system load. Use the child pipeline time for review repeat because its wall time is unavailable. Keep all five measurements.
+| Mode | MP4 before → after | Render cache before → after | Measured video Mbps after | Pipeline seconds before cold / repeat | Pipeline seconds after cold / repeat | QC seconds after cold / repeat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Draft | 2,163 → 631 MB | 2,342 → 809 MB | 4.25 | 460 / 185 | 185 / 48 | 24 / 18 |
+| Review | 2,306 → 1,198 MB | 2,484 → 1,376 MB | 8.31 | 407 / 242 | 265 / 160 | 48 / 40 |
+| Final | 2,312 → 2,312 MB | 2,490 → 2,490 MB | 16.28 | 426 / 260 | 506 / 174 | 70 / 127 |
 
-When asked to resume, have an independent tester check `Edits/P3B-before/results.json` and run `.\.league-env\Scripts\python.exe Edits/P3B-before/continue_benchmark.py final repeat` from the repository root. Preserve the warm cache. Allow the disk to settle between runs. If responsive, repeat affected preview timings using unique labels such as `draft cold2 --reset-cache` then `draft repeat2` with the same script. The reset archives that isolated mode's cache. Never rerun the original batch over this workspace. Review the prepared private `Edits/P3B-trials/trials.py` before running it with `--run` for 3B.2. No trials or renderer changes yet.
+**Interpretation.** Draft saved 70.8% and review 48.0%. Review cleared 1.2 GB by only 2.09 MB. These are single-match results. The table uses the repeated preview baseline after restart. Earlier draft and review pipeline times were 392 / 239 and 446 / 320 seconds respectively. QC is included in pipeline time. Two baseline repeat wall times were unavailable. System responsiveness varied even for byte-identical final exports. Avoid a speed claim.
 
-1. **3B.1 · Baseline.** Before changing the renderer, export the historical 23-shot Match #2 timeline in draft, review and final modes. Use the same settings, decisions and `final.csv` as the Package 3A manual check. Record the revision, actual encoder, output bitrate, MP4 and cache bytes, wall time, QC time and repeat cache hits.
-2. **3B.2 · Compare excerpts.** Compare AMD draft at 3, 4 and 16 Mbps and review at 6, 8 and 16 Mbps. Compare software candidates against CRF 18 separately. Inspect fast combos, crowded fights, farming, HUD text, gold, dark scenes, transitions and purchase icons at matching frames. Supplement visual review with objective measurements where practical.
-3. **3B.3 · Profiles.** Centralise mode-specific options for full previews and join reels. Preserve the launcher interface, automatic fallback, final settings, audio mix, shop cue, timing and QC. Check that changing only encoding options invalidates affected video while compatible audio remains reusable within a mode.
-4. **3B.4 · Independent verification.** Repeat full exports and cached runs on identical inputs. Compare each mode to its own baseline. Check frame ranges, frame counts, identical encoded audio for equivalent exports, 35 ms duration tolerance, sync, effects, final quality and cache behaviour. Exercise both encoders, run the suite, lint and public path checks, and report unavailable checks. Suggested Match #2 goals are draft below 700 MB and review around 1.2 GB or less. Measure speed separately.
-5. **3B.5 · Report.** Document measured trade-offs, remaining visual review and any proposed adjustments. Present results before starting 3C.
+**Verification.** All 128 tests, Ruff and public checks passed. All 90 excerpt encodes retained the expected frames. Full exports preserved all cuts and effects, 33,542 draft frames and 67,084 review and final frames. Audio and video durations matched at 1,118.067 seconds within 35 ms. Encoded AAC was identical, as was the full final MP4. QC confirmed all 11 icons and cues. Existing warnings for initial silence, ending black and full-scale decoded audio persisted. Visual checks were sampled. No full editorial watch or full-match software encode.
+
+**Join reels.** Four 18-second reels covered joins 1, 2 and 4 in both preview modes using real AMF and x264 after a simulated AMF probe failure. The plain cut, Pickaxe pullback and Long Sword focus matched the plan. All four had identical decoded audio. Isolated microphone QC passed on full exports and was unavailable on the short reels.
+
+**Cache and next decision.** Cold exports reused zero segments. Each repeat reused all 23 video and 23 WAV segments. Changing one profile rebuilt only affected video. The same 23 WAVs occupied 214.67 MB in each mode. Sharing could save about 429 MB with all three caches present. Discuss invalidation and safe cleanup before starting 3C. Keep the original and rerun measurements, trial report, independent comparisons and join checks private under `Edits/P3B-*`.
 
 ### Later Package 3 proposals
 

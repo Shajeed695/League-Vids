@@ -72,6 +72,10 @@ Append these options to the run.py command after the source and optional CSV. Th
 
 Draft and review files have separate suffixes. The join reel has its own numbered subfolder. Review files in the parent always describe the full proposed edit. Keep manual CSVs separate. Plan-only still updates those reports.
 
+Full previews and join reels use the same video settings for their mode. AMD hardware encoding targets 4 Mbps for draft, 8 Mbps for review and 16 Mbps for final. If the hardware probe fails, the software encoder uses CRF 25, 21 and 18 respectively. File size varies with the footage. Audio stays at 256 kbps AAC. Use review for fast action and check fine HUD details against the source.
+
+The first export after upgrading the renderer can rebuild both video and audio segments. Subsequent changes to bitrate or CRF alone reuse compatible audio within the same mode.
+
 **Review.html** links to the original recording on this PC. Keep it alongside the join images. If the browser cannot play the source, open it in a local player at the listed seconds. Each sheet samples the last three seconds before the cut, six points across the skipped interval and the first three seconds after the cut. The player buttons seek into the source. **joins.json** contains the underlying data. High priority includes speech edges, skipped events, questionable purchases and abrupt health changes. Medium includes commentary, nearby events and inventory changes. Low only means no such evidence. Watch all joins and inspect the full gaps where needed. Gold is estimated from item recipes, not read directly.
 
 ### Verifying an export
