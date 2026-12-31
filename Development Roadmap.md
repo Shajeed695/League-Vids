@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) and [Package 2A](#package-2a-input-and-timeline-validation) are implemented. [Package 2B](#video-only-recommendations) is the next proposal. These packages proceed independently of Phase B.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. The creator selected all three [Package 2B](#package-2b-review-and-quality-control) options. Implementation has not started. This work proceeds independently of Phase B.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -110,13 +110,25 @@ An independent isolated run on the full Match #2 recording reproduced the Packag
 
 The full run used an isolated code copy. The final integrity module added a zero-start check and overflow handling. Rechecking the prepared Match #2 media with that module took 28.932 s for a full proxy decode and 0.297 s for the cached check. These standalone timings overlap the work measured within preparation. Source identification varied and other tests ran concurrently, so the difference from Package 1 wall time cannot isolate validation cost. No new full-match export or audiovisual review was performed.
 
+### Package 2B review and quality control
+
+**Design agreed, implementation pending.** The creator chose B for all three decisions. See [the decision log](Design%20Decisions.md#25-package-2b-review-and-quality-control) for the alternatives and rationale. Resume here when the creator requests implementation. Use isolated Match #2 and synthetic tests. No new recording is needed.
+
+| Order | Planned work | Independent acceptance checks |
+| --- | --- | --- |
+| 2B.1 | Generate each review in a temporary location, validate all files and references, then activate the complete revision. Keep the latest and previous successful revisions accessible through the existing review entry point. | Interrupt generation and activation separately. Confirm the last complete review still opens. Generate fewer joins and check every image and link. Preserve manual inputs and the separately archived Match #3 baseline. |
+| 2B.2 | Bind QC to the exact MP4 and review revision. Detect changes on verification and support a standalone recheck without rendering. | Replace a file at the same path, change only audio and simulate a failed MP4 replacement. No stale report may certify a different file. Recheck a mastered copy and verify its bytes remain unchanged. |
+| 2B.3 | Produce dedicated HTML and JSON QC reports with per-check results, coverage, timestamps and reasons. Keep draft, review, final and join previews distinguishable. | Test missing isolated mic evidence, a genuine single-track source, intentional silence, missing reference audio and corrupt media. Verify both reports agree and failures preserve prior valid output. |
+| 2B.4 | Investigate the measured shop cue gain independently. Report results before seeking approval for any audio change. | Compare identical passages with no cue, current cue processing and automatic limiter levelling disabled. Measure and listen through quiet speech, loud fights, commentary over purchases and repeated purchases. Check peaks and cue timing. |
+
+Repeat Match #2 comparisons against Package 1. Preserve editorial decisions and measure file identification and QC time separately. Retain full final technical checks and the complete editorial watch and listen. Automatic mastering, detector changes and performance redesign remain outside this package.
+
 ### Video-only recommendations
 
 These packages are proposals awaiting creator approval. They are separate from editorial Phases 3A–3D. Keep Phase B on its existing hold.
 
 | Proposed order | Work | Acceptance evidence |
 | --- | --- | --- |
-| 2B · Review and QC | Keep complete review generations together. Link QC to the exact exported file and distinguish passed, warning, failed, unverified and inapplicable checks. Investigate cue-related gain changes. | Interrupt a review, replace a mastered file and omit the isolated mic in separate tests. Verify stale or unavailable evidence is visible. Compare cue mixes by measurement and ear. |
 | 2C · Late starts | Reproduce the suspected initial KDA issue before proposing a detector change. | Compare a mid-game opening with existing scores against an observed early score change. Preserve ambiguous action. Seek separate approval for any detector change. |
 | 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |
 

@@ -358,3 +358,23 @@ The creator chose one automatic rebuild of damaged generated analysis and severi
 - **Cut boundaries.** Apply the renderer's nearest-frame conversion at 60 fps. Allow 0.00005 s for the four-decimal CSV representation at the recording end, while enforcing the final frame limit. The end frame is exclusive. Check ordering before shot assembly so a later row cannot silently replay footage. Selected join previews are assembled from the validated timeline and may intentionally repeat context.
 
 The preflight and preparation changes can invalidate earlier analysis and render cache entries on the first run. Package 2B still owns review generation consistency and QC identity. No detector thresholds or editorial priorities change here.
+
+## 25. Package 2B review and quality control
+
+The creator selected **B for all three decisions** after reviewing the plan. These choices describe the intended behaviour. Implementation and verification are pending. See [the roadmap](Development%20Roadmap.md#package-2b-review-and-quality-control) for acceptance checks.
+
+| Decision | Agreed choice B | Rationale |
+| --- | --- | --- |
+| Review retention | Keep the latest and previous successful reviews. | One rollback point allows comparison with bounded storage. Keeping only the latest loses that comparison. Keeping every revision would accumulate generated images. Archive the initial Match #3 proposal separately. |
+| QC presentation | Provide a dedicated `QC.html` alongside machine-readable JSON. | The HTML makes coverage and warnings easier to inspect than console and JSON alone. Keeping it separate from `Review.html` avoids confusing a proposed timeline with the result of a specific export. |
+| Modified videos | Flag an outdated report when checking file identity. Offer standalone QC on demand. | A flag alone leaves no convenient way to verify a mastered file. Automatically repeating QC after every change would add processing during revisions. Package 1 measured 76–85 seconds for final QC. |
+
+### Implementation context
+
+**Review consistency.** `timeline.py`, `audit.py` and `review.py` currently write individual files. Give each complete set an identifier covering the plan, suggested CSV, Markdown and HTML reviews, joins and images, calibration data and image, audit and pacing prompts. Keep the `Review.html` entry point stable and preserve its Riot disclaimer. Keep settings, manual CSVs, decisions and reusable analysis outside revision rotation.
+
+**Export identity.** `quality.inspect` currently writes the mode report before `render.export` replaces the destination MP4. Protect against interruption between those steps. Record the MP4 name, SHA-256, byte size, mode, review revision, timeline identity, relevant settings and verification time. Make legacy reports without fingerprints visibly unverified. Match #2 was mastered after its original QC. A later recheck may lack the temporary pre-encode mix, so record which comparisons remain possible.
+
+**Reporting.** Distinguish **passed**, **warning**, **failed**, **unverified** and **not applicable** for each check. Include scope, usable and expected sample counts where known, measurements, source and edit times where available, and a recommended manual check. For example, missing expected isolated mic evidence is unverified. A recording with only a mixed track has no applicable isolated mic comparison. Keep intentional black frames or silence visible with editorial context. Sampled alignment cannot establish sync throughout the source.
+
+**Shop cue hypothesis.** Package 1 measured roughly +0.35 dB on the underlying mix with the shop cue active. The limiter in `render.py` uses a 0.96 limit without the explicit `level=0` used in `mix.py`. Automatic levelling would predict about +0.355 dB from `20 × log10(1 / 0.96)`. The cause and audible impact remain unconfirmed. Use the creator's `Sound effects/shop.wav` for isolated comparisons. Preserve the current production mix and intended cue level pending findings and separate approval.
