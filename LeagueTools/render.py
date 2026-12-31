@@ -10,6 +10,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from encoding_profiles import video_options
 from mix import PADDING_SAMPLES, gain, mix_filters
 from pipeline import code, record, signature, version
 
@@ -115,18 +116,7 @@ def export(
             encoder = "h264_amf"
         except sp.CalledProcessError:
             encoder = "libx264"
-    options = ["-c:v", "libx264", "-preset", "veryfast", "-crf", 18]
-    if encoder == "h264_amf":
-        options = [
-            "-c:v",
-            "h264_amf",
-            "-quality",
-            "balanced",
-            "-b:v",
-            "16M",
-            "-maxrate",
-            "24M",
-        ]
+    options = video_options(mode, encoder)
     with tempfile.TemporaryDirectory(dir=out) as temp:
         tmp = Path(temp)
         files = []

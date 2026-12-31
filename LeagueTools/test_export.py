@@ -2,20 +2,122 @@
 
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
+from encoding_profiles import X264_CRF, video_options
 from render import export, ff, probe
 from timeline import assemble
+
+
+class EncodingProfileTest(unittest.TestCase):
+    def test_amf_and_software_profiles(self):
+        for mode, bitrate, peak, crf in (
+            ("draft", "4M", "6M", 25),
+            ("review", "8M", "12M", 21),
+            ("final", "16M", "24M", 18),
+        ):
+            with self.subTest(mode=mode):
+                self.assertEqual(
+                    video_options(mode, "h264_amf"),
+                    [
+                        "-c:v",
+                        "h264_amf",
+                        "-quality",
+                        "balanced",
+                        "-b:v",
+                        bitrate,
+                        "-maxrate",
+                        peak,
+                    ],
+                )
+                self.assertEqual(
+                    video_options(mode, "libx264"),
+                    ["-c:v", "libx264", "-preset", "veryfast", "-crf", crf],
+                )
 
 
 @unittest.skipUnless(
     shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required"
 )
 class ExportTest(unittest.TestCase):
+    def test_profile_change_reencodes_only_affected_video(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            src = out / "fixture.mp4"
+            ff(
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=s=640x360:r=60:d=2",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:sample_rate=48000:duration=2",
+                "-ac",
+                2,
+                "-c:v",
+                "libx264",
+                "-c:a",
+                "aac",
+                src,
+            )
+            shots = [dict(frames=[0, 120], item=None)]
+            cache = out / "render-cache/draft"
+
+            def render(encoder="libx264"):
+                result = export(src, out, shots, {}, None, encoder, mode="draft")
+                v, a = probe(result)[:2]
+                self.assertEqual(
+                    (v["width"], v["height"], v["r_frame_rate"], v["nb_frames"]),
+                    (960, 540, "30/1", "60"),
+                )
+                self.assertAlmostEqual(float(a["duration"]), 2, delta=0.035)
+                metrics = json.loads(
+                    (out / "benchmarks.jsonl").read_text().splitlines()[-1]
+                )
+                (video,) = cache.glob("*.mov")
+                (audio,) = cache.glob("*.wav")
+                return metrics["hits"], video, audio
+
+            def unavailable_amf(*args, **kwargs):
+                if "h264_amf" in args:
+                    raise subprocess.CalledProcessError(1, "ffmpeg")
+                return ff(*args, **kwargs)
+
+            with patch("render.ff", side_effect=unavailable_amf):
+                hits, original_video, original_audio = render("auto")
+            self.assertEqual(hits, dict(video=0, audio=0))
+            self.assertEqual(
+                json.loads((out / "QC-draft.json").read_text(encoding="utf8"))[
+                    "settings"
+                ]["encoder"],
+                "libx264",
+            )
+            audio_bytes = original_audio.read_bytes()
+            audio_mtime = original_audio.stat().st_mtime_ns
+
+            # Another mode's options must have no effect on the draft cache.
+            with patch.dict(X264_CRF, review=22):
+                hits, video, audio = render()
+            self.assertEqual(hits, dict(video=1, audio=1))
+            self.assertEqual((video, audio), (original_video, original_audio))
+
+            # Editing the current mode's options replaces only its video.
+            with patch.dict(X264_CRF, draft=26):
+                hits, video, audio = render()
+            self.assertEqual(hits, dict(video=0, audio=1))
+            self.assertNotEqual(video, original_video)
+            self.assertFalse(original_video.exists())
+            self.assertEqual(audio, original_audio)
+            self.assertEqual(audio.read_bytes(), audio_bytes)
+            self.assertEqual(audio.stat().st_mtime_ns, audio_mtime)
+
     def test_shop_limiter_preserves_background_level(self):
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory)
