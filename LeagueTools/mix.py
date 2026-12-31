@@ -2,6 +2,10 @@
 
 import math
 
+# Bound codec and resampling slack for source checks and PCM extraction.
+AUDIO_TOLERANCE = 0.1
+PADDING_SAMPLES = round(48000 * AUDIO_TOLERANCE)
+
 
 def gain(value):
     value = float(value)
@@ -45,7 +49,7 @@ def mix_filters(config, tracks, first, last):
         return (
             f"[0:a:{track - 1}]aresample=48000,aformat=channel_layouts=stereo,"
             f"atrim=start_sample={round((a - origin) * 48000)},asetpts=PTS-STARTPTS,"
-            f"apad,atrim=end_sample={round(duration * 48000)}"
+            f"apad=pad_len={PADDING_SAMPLES},atrim=end_sample={round(duration * 48000)}"
         )
 
     filters = []
@@ -76,6 +80,6 @@ def mix_filters(config, tracks, first, last):
             labels += f"[{name}]"
     filters.append(
         labels
-        + f"amix=inputs={min(3, tracks - 1)}:duration=first:normalize=0,alimiter=limit=0.96:level=0:latency=1[mixed]"
+        + f"amix=inputs={min(3, tracks - 1)}:duration=shortest:normalize=0,alimiter=limit=0.96:level=0:latency=1[mixed]"
     )
     return ";".join(filters) + ";[mixed]", origin - start, end - origin

@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. The [proposed next steps](#video-only-recommendations) prioritise reliability, then performance. These packages can proceed independently of Phase B once approved.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) and [Package 2A](#package-2a-input-and-timeline-validation) are implemented. [Package 2B](#video-only-recommendations) is the next proposal. These packages proceed independently of Phase B.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -92,13 +92,30 @@ The track 2 plan reproduced all 18 shots, 681 events and protected intervals. Bo
 
 QC flagged the quiet opening, closing black and a full-scale decoded audio peak. The delivered edit had a separate mastering pass. This benchmark used the pre-master mix and targeted icon and cue checks. It did not include a full watch or establish editorial accuracy on unseen footage. See [measurement limits and design rationale](Design%20Decisions.md#23-full-workflow-benchmark-and-recommendations).
 
+### Package 2A input and timeline validation
+
+The creator approved both Option B choices. The launcher validates inputs before analysis, retries damaged cached preparation once and stops on a failed rebuild. Warnings preserve reviewable cases such as quiet but complete audio. Both manual and automatic timelines must be chronological and valid at 60 fps. See the [validation guide](League%20Tools%20Guide.md#validation-and-recovery) and [design rationale](Design%20Decisions.md#24-package-2a-input-and-timeline-validation).
+
+Independent checks passed all 93 tests, lint and the public path check. Truncating each of the three generated proxies or the speech WAV caused a single rebuild followed by a cache hit. Tests preserved adjacent cuts, manual priority, intentional silence and negative game origins. Synthetic default, stem and microphone bridge exports retained all 195 frames and 3.250 s of audio. A 70 ms shortfall passed and a 750 ms shortfall failed. A proxy with a one-second start offset failed both fresh and cached checks.
+
+The video-only benchmark verified both manifests (53 entries). All 647 indexed Match #2 sample pairs matched the cached readings, and both matches retained the same event, cut and protection hashes. The 15 labelled event anchors still matched. This covers the existing examples only.
+
+An independent isolated run on the full Match #2 recording reproduced the Package 1 automatic and manual plans exactly, including events, protected ranges and review priorities. All seven stages hit on the cached repeat. An overlapping CSV failed before preparation and preserved the contents and modification times of all 53 existing test outputs checked, excluding the append-only benchmark log.
+
+| Match #2 plan only | Wall s | Identification s | Preflight s | Preparation s | Shots | Frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh automatic | 404.488 | 5.165 | 0.353 | 172.961 | 18 | 75,353 |
+| Cached automatic | 19.417 | 14.096 | 0.203 | 0.313 | 18 | 75,353 |
+| Cached manual CSV | 11.867 | 4.635 | 0.206 | 0.327 | 23 | 67,084 |
+
+The full run used an isolated code copy. The final integrity module added a zero-start check and overflow handling. Rechecking the prepared Match #2 media with that module took 28.932 s for a full proxy decode and 0.297 s for the cached check. These standalone timings overlap the work measured within preparation. Source identification varied and other tests ran concurrently, so the difference from Package 1 wall time cannot isolate validation cost. No new full-match export or audiovisual review was performed.
+
 ### Video-only recommendations
 
 These packages are proposals awaiting creator approval. They are separate from editorial Phases 3A–3D. Keep Phase B on its existing hold.
 
 | Proposed order | Work | Acceptance evidence |
 | --- | --- | --- |
-| 2A · Input and timeline validation | Check settings, proxy and audio completeness, and CSV order, overlap and frame bounds before expensive work. | Reject truncated inputs and duplicate or reversed ranges. Preserve valid chronological edits, manual precedence and intentional silence. |
 | 2B · Review and QC | Keep complete review generations together. Link QC to the exact exported file and distinguish passed, warning, failed, unverified and inapplicable checks. Investigate cue-related gain changes. | Interrupt a review, replace a mastered file and omit the isolated mic in separate tests. Verify stale or unavailable evidence is visible. Compare cue mixes by measurement and ear. |
 | 2C · Late starts | Reproduce the suspected initial KDA issue before proposing a detector change. | Compare a mid-game opening with existing scores against an observed early score change. Preserve ambiguous action. Seek separate approval for any detector change. |
 | 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |

@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_PATCH = "16.24.1"
 
 
-def load_catalog(patch=DEFAULT_PATCH):
-    folder = ROOT / "Models/items" / patch
+def load_catalog(patch=DEFAULT_PATCH, *, root=ROOT):
+    folder = root / "Models/items" / patch
     path = folder / "item.json"
     if not path.is_file():
         raise ValueError(f"Missing item catalogue {path}. Check settings.json patch.")

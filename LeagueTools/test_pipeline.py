@@ -97,3 +97,10 @@ class Workflow(unittest.TestCase):
             self.assertEqual(last["hits"], dict(video=1, audio=1))
             self.assertFalse(list((out / "render-cache/review").iterdir()))
             self.assertFalse((out / f"{out.name}.mp4").exists())
+
+            shots[1]["frames"][1] -= 2
+            cached = next((out / "render-cache/draft").glob("*.wav"))
+            cached.write_bytes(cached.read_bytes()[:-8])
+            render("draft")
+            last = json.loads((out / "benchmarks.jsonl").read_text().splitlines()[-1])
+            self.assertEqual(last["hits"], dict(video=2, audio=1))

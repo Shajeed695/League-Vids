@@ -10,7 +10,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from mix import gain, mix_filters
+from mix import PADDING_SAMPLES, gain, mix_filters
 from pipeline import code, record, signature, version
 
 
@@ -43,6 +43,18 @@ def probe(path):
             ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)]
         )
     )["streams"]
+
+
+def complete_audio(path, samples):
+    """Check both the WAV header and the last physical sample before reuse."""
+    try:
+        with wave.open(str(path), "rb") as wav:
+            if wav.getparams()[:4] != (2, 2, 48000, samples):
+                return False
+            wav.setpos(samples - 1)
+            return len(wav.readframes(1)) == 4
+    except (OSError, EOFError, wave.Error):
+        return False
 
 
 def export(
@@ -154,8 +166,15 @@ def export(
                 last,
             )
             audio_args = ["-ss", first / 60 + delta, "-t", window + 0.2, "-i", src]
+            # Stem spans already include codec tolerance. Allow only rounding
+            # between individually trimmed bridge spans in the assembled mix.
+            padding = (
+                1 + len(mix_config.get("bridges", []))
+                if mix_config
+                else PADDING_SAMPLES
+            )
             audio = (
-                f"{prefix}aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample={count * 800},"
+                f"{prefix}aresample=48000,aformat=channel_layouts=stereo,apad=pad_len={padding},atrim=end_sample={count * 800},"
                 f"asetpts=PTS-STARTPTS,afade=t=in:d={fade},afade=t=out:st={duration - fade}:d={fade}"
             )
             cue = sound if shot["item"] else None
@@ -238,9 +257,10 @@ def export(
                 version(cue) if cue else None,
             )
             wav = cache / (audio_key + ".wav")
-            if not wav.exists():
+            if not complete_audio(wav, count * 800):
                 pending = tmp / "audio.wav"
                 ff(
+                    "-xerror",
                     *audio_args,
                     *(["-i", cue] if cue else []),
                     "-filter_complex",
@@ -251,6 +271,10 @@ def export(
                     "pcm_s16le",
                     pending,
                 )
+                if not complete_audio(pending, count * 800):
+                    raise RuntimeError(
+                        f"Incomplete audio for source frames {first}–{last}"
+                    )
                 pending.replace(wav)
             else:
                 hits["audio"] += 1

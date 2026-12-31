@@ -3,8 +3,10 @@
 import argparse
 import csv
 import json
+import math
 import re
-from fractions import Fraction
+import subprocess
+import time
 from itertools import cycle
 from pathlib import Path
 
@@ -15,14 +17,16 @@ from detectors import BATTLEFIELD, DIGIT, GAMEPLAY, HUD, INVENTORY, SPELL
 from gameplay import DIGITS, interpret, purchase_check, scan
 from hud import ROOT, extract, proxy
 from hud_geometry import STANDARD
-from items import DEFAULT_PATCH, choose, inventories, load_catalog, trinket_ids
+from integrity import expected_frames, validate_prepared
+from items import DEFAULT_PATCH, choose, inventories, trinket_ids
 from matches import edit_dir
 from pacing import suggestions
-from pipeline import code, decisions, detector_key, stage, version, write
+from pipeline import code, detector_key, record, stage, version, write
 from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from regions import observations
 from render import export, probe
+from validation import preflight, speech_track
 
 
 def read(path):
@@ -41,18 +45,60 @@ def exact_slots(cap, frame, profile=STANDARD):
     return profile.inventory.crop(cv2.resize(img, profile.source_size))
 
 
+def frame_ranges(cuts, duration, label="Timeline"):
+    """Check the entire sequence before opening the source or generating a report."""
+    ranges = []
+    limit = round(duration * 60)
+    for index, (a, b) in enumerate(cuts, 1):
+        where = f"{label} cut {index} ({a}, {b})"
+        if not (
+            math.isfinite(a) and math.isfinite(b) and 0 <= a < b <= duration + 0.00005
+        ):
+            # suggested.csv stores frame times to four decimal places.
+            raise ValueError(f"{where}: expected 0 <= start < end within {duration}s")
+        first, last = round(a * 60), round(b * 60)
+        if not first < last <= limit:
+            raise ValueError(
+                f"{where}: empty or out of bounds after rounding to 60 fps"
+            )
+        if ranges and first < ranges[-1][1]:
+            raise ValueError(
+                f"{where}: duplicate, overlapping or out of order after cut {index - 1}"
+            )
+        ranges.append((first, last))
+    if not ranges:
+        raise ValueError(f"{label}: empty edit")
+    return ranges
+
+
+def manual_cuts(path, duration):
+    cuts = []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = csv.DictReader(f, strict=True)
+        fields = rows.fieldnames or []
+        if any(fields.count(key) != 1 for key in ("start", "end")):
+            raise ValueError(f"{path}: expected one start and one end column")
+        for row in rows:
+            try:
+                cuts.append((float(row["start"]), float(row["end"])))
+            except (ValueError, TypeError) as error:
+                raise ValueError(
+                    f"{path} line {rows.line_num}: expected numeric start and end"
+                ) from error
+    frame_ranges(cuts, duration, str(path))
+    return cuts
+
+
 def assemble(
     src, cuts, catalog, rows, duration, events=(), trinkets=None, profile=STANDARD
 ):
+    ranges = frame_ranges(cuts, duration)
     cap = cv2.VideoCapture(str(src))
     shots = []
     prev = None
     moves = cycle(("pullback", "focus"))
     try:
-        for a, b in cuts:
-            first, last = round(a * 60), round(b * 60)
-            if not 0 <= first < last <= round(duration * 60):
-                raise ValueError(f"Invalid interval {a}, {b}")
+        for first, last in ranges:
             major = prev is not None and first - prev > 180
             item = None
             candidate = None
@@ -91,8 +137,6 @@ def assemble(
             prev = last
     finally:
         cap.release()
-    if not shots:
-        raise ValueError("Empty edit")
     return shots
 
 
@@ -223,7 +267,7 @@ def gameplay_end(samples, duration, override=None):
     return override or min(duration, valid[-1] / STANDARD.sample_rate + 5.5)
 
 
-def main():
+def main(prepare=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("csv", nargs="?", type=Path)
@@ -236,14 +280,36 @@ def main():
     args = parser.parse_args()
     if args.joins and (args.mode == "final" or args.plan_only):
         parser.error("--joins needs --mode draft or --mode review and an export")
-    src = args.source.resolve()
-    out, digest = edit_dir(src, ROOT)
-    streams = probe(src)
-    info = next(s for s in streams if s["codec_type"] == "video")
-    if Fraction(info["r_frame_rate"]) != 60 or info["width"] * 9 != info["height"] * 16:
-        raise ValueError("This HUD profile needs a 16:9 60 fps recording.")
-    duration = float(info["duration"])
-    settings = out / "settings.json"
+    started = time.perf_counter()
+    try:
+        src = args.source.resolve(strict=True)
+        before = src.stat()
+        out, digest = edit_dir(src, ROOT)
+        if prepare:
+            out.mkdir(parents=True, exist_ok=True)
+            record(out, "identify", started, bytes=before.st_size)
+        started = time.perf_counter()
+        settings = out / "settings.json"
+        inputs = [src, settings, out / "decisions.json"]
+        if args.csv:
+            inputs.append(args.csv)
+
+        def stamps():
+            return [version(p) if p.is_file() else None for p in inputs]
+
+        original = stamps()
+        streams = probe(src)
+        duration, cfg, choices, catalog = preflight(src, out, streams, ROOT)
+        cuts = manual_cuts(args.csv, duration) if args.csv else None
+    except (ValueError, OSError, csv.Error, subprocess.CalledProcessError) as error:
+        parser.error(f"Validation failed before analysis: {error}")
+    if prepare:
+        record(out, "preflight", started)
+        prepare(src, out, digest, cfg, before)
+    else:
+        validate_prepared(out, streams, speech_track(cfg, streams), deep=True)
+    if stamps() != original:
+        parser.error("Recording or edit inputs changed during analysis. Run again.")
     if not settings.exists():
         config = dict(
             game_zero=None,
@@ -260,10 +326,10 @@ def main():
             encoder="auto",
         )
         settings.write_text(json.dumps(config, indent=2))
-    cfg = read(settings)
-    cfg, choices = decisions(out, cfg, duration)
+        cfg = {**config, **cfg}
+    if not (out / "decisions.json").exists():
+        write(out / "decisions.json", [])
     patch = cfg.get("patch", DEFAULT_PATCH)
-    catalog = load_catalog(patch)
     zero = cfg.get("game_zero")
     if zero is None:
         zero = game_zero(read(out / "clock.json"))
@@ -286,7 +352,7 @@ def main():
     )
     samples = observations(read(out / "samples.json"))
     speech = read(out / "speech.json")
-    if abs(len(samples) / STANDARD.sample_rate - duration) > 1:
+    if len(samples) != expected_frames(duration):
         raise ValueError("Incomplete HUD scan")
     events = detect(samples, read(out / "counters.json"), zero)
     gameplay = []
@@ -311,12 +377,15 @@ def main():
         events = sorted(events + interpret(gameplay, samples, cfg))
     end = gameplay_end(samples, duration, cfg.get("end"))
     signals = read(out / "signals.json")
-    if args.csv:
-        with args.csv.open(encoding="utf-8-sig") as f:
-            cuts = [[float(r["start"]), float(r["end"])] for r in csv.DictReader(f)]
+    if len(signals) != len(samples):
+        raise ValueError(
+            "Incomplete signals.json. Rerun the launcher to rebuild analysis."
+        )
+    if cuts is not None:
         protected = []
     else:
         cuts, protected = plan(cfg, events, speech, signals, zero, end)
+        frame_ranges(cuts, duration, "Automatic timeline")
 
     def inventory_pass():
         slots = np.load(out / "slots.npy", mmap_mode="r")
@@ -407,11 +476,11 @@ def main():
     if not args.plan_only:
         if args.joins:
             shots = join_preview(shots, args.joins)
-            out = out / f"{out.name} - Join previews"
-            out.mkdir(exist_ok=True)
+        destination = out / f"{out.name} - Join previews" if args.joins else out
+        destination.mkdir(exist_ok=True)
         export(
             src,
-            out,
+            destination,
             shots,
             catalog,
             sound,
@@ -422,6 +491,7 @@ def main():
             digest=digest,
             release=args.release_cache,
         )
+    return out
 
 
 if __name__ == "__main__":

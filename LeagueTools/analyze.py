@@ -29,7 +29,8 @@ if mode == "prepare":
     save("source.json", key)
     from render import probe
 
-    tracks = sum(s["codec_type"] == "audio" for s in probe(src))
+    streams = probe(src)
+    tracks = sum(s["codec_type"] == "audio" for s in streams)
     settings = out / "settings.json"
     cfg = (
         json.loads(settings.read_text(encoding="utf-8-sig"))
@@ -45,8 +46,10 @@ if mode == "prepare":
         f"Transcribing audio track {track} of {tracks}. Export uses track 1 unless a stem mix is configured."
     )
     from hud import FILTER
+    from integrity import source_durations, validate_prepared
     from pipeline import code, stage, write
 
+    source_durations(streams, track)
     # Share one decoder across the overview and lossless HUD crops.
     field_size = ":".join(map(str, STANDARD.field_size))
     overview_size = ":".join(map(str, STANDARD.overview_size))
@@ -67,6 +70,7 @@ if mode == "prepare":
                 "ffmpeg",
                 "-v",
                 "error",
+                "-xerror",
                 "-y",
                 "-i",
                 str(src),
@@ -111,7 +115,7 @@ if mode == "prepare":
     stage(
         out,
         "prepare",
-        [digest, track, graph, code("analyze")],
+        [digest, track, graph, code("analyze"), code("integrity")],
         [
             "scan.avi",
             "field.avi",
@@ -121,6 +125,7 @@ if mode == "prepare":
             "hud-filter.json",
         ],
         prepare,
+        validate=lambda deep: validate_prepared(out, streams, track, deep=deep),
     )
 elif mode == "speech":
     from commentary import transcribe

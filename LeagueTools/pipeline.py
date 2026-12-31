@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import sys
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -52,10 +53,16 @@ def record(out, stage, start, **details):
         print(json.dumps(row), file=log)
 
 
-def stage(out, name, inputs, outputs, work):
+def stage(out, name, inputs, outputs, work, *, validate=None):
     start = time.perf_counter()
     path = out / "cache.json"
-    state = read(path, {})
+    try:
+        state = read(path, {})
+        if not isinstance(state, dict):
+            raise ValueError("expected a stage index")
+    except ValueError as error:
+        print(f"Rebuilding unreadable cache.json: {error}", file=sys.stderr)
+        state = {}
     key = signature(inputs)
     files = [out / p for p in outputs]
 
@@ -65,6 +72,12 @@ def stage(out, name, inputs, outputs, work):
     hit = (
         name in state and state[name] == [key, stamps()] and len(stamps()) == len(files)
     )
+    if hit and validate is not None:
+        try:
+            validate(deep=False)
+        except ValueError as exc:
+            print(f"Rebuilding cached {name} stage: {exc}", file=sys.stderr)
+            hit = False
     if not hit:
         # An interrupted update must not leave an old success marker.
         if name in state:
@@ -73,29 +86,40 @@ def stage(out, name, inputs, outputs, work):
         work()
         if len(stamps()) != len(files):
             raise RuntimeError(f"Incomplete {name} stage")
+        if validate is not None:
+            validate(deep=True)
         state[name] = [key, stamps()]
         write(path, state)
     record(out, name, start, hit=hit, bytes=sum(p.stat().st_size for p in files))
     return key
 
 
-def decisions(out, cfg, duration):
+def decisions(out, cfg, duration, *, create=True):
     path = out / "decisions.json"
-    if not path.exists():
+    if create and not path.exists():
         write(path, [])
-    entries = read(path)
+    entries = read(path, [])
+    if not isinstance(entries, list):
+        raise ValueError("decisions.json must contain a list of decisions")
     cfg = dict(cfg)
     for kind in ("keep", "skip"):
         cfg[kind] = list(cfg.get(kind, []))
-    for row in entries:
-        kind = row["action"]
-        a, b = row["start"], row["end"]
+    for index, row in enumerate(entries, 1):
+        if not isinstance(row, dict):
+            raise ValueError(f"decisions.json entry {index} must be an object")
+        kind = row.get("action")
+        a, b = row.get("start"), row.get("end")
         if (
             kind not in ("keep", "skip", "no_item", "note")
+            or type(a) not in (int, float)
+            or type(b) not in (int, float)
             or not 0 <= a < b <= duration
+            or not isinstance(row.get("reason"), str)
             or not row["reason"].strip()
         ):
-            raise ValueError(f"Invalid decision {row}")
+            raise ValueError(
+                f"decisions.json entry {index}: check action, source range and reason"
+            )
         if kind in ("keep", "skip"):
             cfg[kind].append([a, b])
     if any(max(a, x) < min(b, y) for a, b in cfg["keep"] for x, y in cfg["skip"]):

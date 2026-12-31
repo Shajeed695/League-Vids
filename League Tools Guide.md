@@ -26,6 +26,16 @@ For a manual edit, copy suggested.csv to mine.csv, adjust start and end in sourc
 
 Reruns replace the review files and, after successful verification, the numbered MP4. Save copies you want to keep. Use the same original file to resume an edit.
 
+### Validation and recovery
+
+The launcher registers the recording, then checks the 16:9 60 fps source, required audio tracks, settings, decisions, local models, item catalogue and any manual CSV before analysis. If validation fails, correct the named input and run the same command again. Registration may already have assigned a match number. A previous review or MP4 can still be present after a failed run.
+
+Use one **start** and one **end** column. Extra columns such as notes are fine. Each row must retain at least one frame after rounding to 60 fps. Put rows in source order. Adjacent cuts can share an endpoint. Empty edits, duplicate footage, backwards jumps, overlaps and out-of-bounds cuts stop the run. The editor never silently sorts or merges your rows. Automatic cuts get the same frame checks before review. Join preview reels can show a shot more than once.
+
+Warnings let the run continue. Check unrecognised settings for spelling errors and confirm quiet transcription tracks in the calibration report. A silent track with complete samples is valid. The tools allow 100 ms for audio packet timing and resampling. Missing required tracks or audio ending too early stop the run. If recording began mid-game, **game_zero** and **wave_meet** may be negative. Keep actual cuts within the recording.
+
+Preparation checks all three generated videos and the extracted speech WAV before marking them reusable. A damaged preparation cache gets one rebuild. A failed rebuild stops the run. Keep the recording, settings, decisions and manual CSV intact. Check the named file and available storage before trying again. Avoid changing inputs during a run.
+
 ## Settings
 
 Edit **settings.json** in the new recording directory. Times are seconds from the beginning of the recording. Use JSON null for automatic estimates.
