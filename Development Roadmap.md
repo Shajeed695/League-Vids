@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. The creator selected both [Package 2C](#package-2c-late-start-recordings) design choices. Investigation is pending.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. Package 3 awaits discussion and approval.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -133,13 +133,18 @@ On the Match #2 Pickaxe return, the post-cue background matched the no-cue versi
 
 ### Package 2C late-start recordings
 
-The creator chose [B for both decisions](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action). The following work is independent of the Riot recorder. Wait for a request to begin 2C.1. Present findings before changing production behaviour.
+Completed in `1096094` after the creator approved [both B choices](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action) and automatic retries. This is independent of the Riot recorder.
 
-1. **2C.1 · Reproduce and measure.** Use isolated Match #2 excerpts with shifted recording origins and synthetic score sequences. Compare a normal start, existing non-zero scores, a counter above five, an opening fight, an opening death screen, an obscured scoreboard, an immediate legitimate kill and a misread first score. Compare against the same moments in the full recording. Record detected events, protected intervals, cut boundaries and transitions with timestamps. Separate recognition failures from planner errors. Report results and request approval for any detector change.
-2. **2C.2 · Establish the baseline.** If confirmed and authorised, initialise from a stable, validated score. Check subsequent changes, delayed readings and recovery from noise. Preserve genuine early events supported by the footage.
-3. **2C.3 · Protect uncertain action.** Use independent gameplay evidence and speech to retain ambiguous openings. Verify death and respawn handling and the first genuine reset.
-4. **2C.4 · Explain the opening.** Propose calibration and review fields for the estimated starting game time, first reliable KDA and source timestamp, starting state, uncertainty and suggested review interval.
-5. **2C.5 · Verify independently.** Check both existing regression collections and the new cases. Historical scores must not create events or suppress later real changes. Preserve correct full-match behaviour, genuine opening action, manual CSV priority, audio and rendering. Match #3 can provide later independent validation without deliberately starting late.
+**2C.1 investigation.** At Match #2 source 325 the historical 1/1/2 caused three false events. Initial continuous protection fell from 99.5 to 26.1 seconds and four transitions became two. At 980 the existing 6/4/3 blocked 14 later scoreboard events. Health independently recovered six deaths. At 400 a malformed reading delayed valid OCR by 78.5 seconds. Private evidence remains under `Edits/P2C1-hud`, `P2C1-plan` and `P2C1-synth`.
+
+**2C.2–2C.4 implementation.** Confirm the opening score on distinct frames before interpreting changes. Protect connected action and speech, distinguish an existing death screen from a genuine new reset and show the opening assessment in calibration and source-linked review. See the [tools guide](League%20Tools%20Guide.md#calibration-and-cut-audit).
+
+**2C.5 independent verification.** All 124 unit tests, CI Ruff and the public path check passed. All 17 synthetic cases matched intended events, protection, cuts and joins at both duration targets. Confirmed, uncertain and manual review pages had working source references and decodable footage. Browser interaction was not exercised.
+
+- Twelve Match #2 cases at eleven origins, including a masked opening, matched the 2C.1 controls for protected ranges, kept frames and transitions. Fresh OCR on isolated 2 Hz HUD excerpts was combined with shifted cached analysis. At 400 the first valid reading at 4.5 seconds was confirmed at 6 after 13 attempts. At 980 all three later kills, five assists and six deaths returned. At 670 the existing death screen produced no new death and respawn remained at 676. Starting at 148.5 left only one pre-kill sample. The plan kept the action and prompted review through local 20.5 without claiming a kill timestamp.
+- Across twelve isolated extractions with warm libraries, disabling opening reads took 8.69 seconds total and enabling them took 11.65 seconds. One pass per condition under concurrent load cannot establish a full-match overhead.
+- Both regression manifests passed (53 files). Cached events, cuts and protection matched the prior revision exactly for both matches. The refreshed 647 paired Match #2 samples preserved the plan. All 23 manual CSV frame ranges matched. The five-second Pickaxe review rendered 300 frames with matching audio duration, zero measured alignment offset and the 120 ms cue delay. Isolated mic comparison was unavailable for that preview. No full launcher rerun, full render or editorial watch was performed.
+- Private checks are under `Edits/P2C-real`, `Edits/P2C-suite` and `Edits/P2C-reg`. Keep both existing edits and the known historical editorial discrepancies. Match #3 can provide a new validation case without deliberately starting late. Rapid score changes can still merge and matching OCR errors can still mislead. Review very short recordings for insufficient clock samples.
 
 ### Video-only recommendations
 

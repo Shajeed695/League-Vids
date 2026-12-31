@@ -8,9 +8,9 @@ Read [League Editing Guidelines.md](League%20Editing%20Guidelines.md) for creati
 
 For development tasks, read the [Development Roadmap](Development%20Roadmap.md) for priorities, status and validation plans, then [Design Decisions](Design%20Decisions.md) for the reasoning, proposed values and exceptions. Resume from these documents after compaction or in a fresh session. Check the latest creator instructions and repository state before acting.
 
-**Resume at [Package 2C](Development%20Roadmap.md#package-2c-late-start-recordings).** The creator chose [B for both decisions](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action). Establish a stable initial KDA and conservatively protect uncertain opening action with review prompts. The investigation and implementation have not started. When requested, run 2C.1 on isolated Match #2 and synthetic cases. Present the measured editing impact before seeking separate approval for detector changes. No new recording is needed.
+**[Package 2C](Development%20Roadmap.md#package-2c-late-start-recordings) completed in `1096094`.** Both [opening choices](Design%20Decisions.md#26-package-2c-opening-score-and-uncertain-action) and automatic KDA retries passed independent checks. Check the opening panel in Review.html and `calibration.json` for an uncertain score, ongoing action or an existing death screen. Preserve manual overrides. Package 3 performance work remains a proposal. Discuss the plan before any implementation. No new recording or live trial is requested.
 
-**Completed through `8c79360` on GitHub.** [Package 2B and the shop limiter correction](Development%20Roadmap.md#package-2b-review-and-quality-control) passed 107 tests. Preserve `level=0`, the 0.96 ceiling and the 120 ms cue delay.
+**[Package 2B and the shop limiter correction](Development%20Roadmap.md#package-2b-review-and-quality-control)** shipped through `8c79360`. Preserve `level=0`, the 0.96 ceiling and the 120 ms cue delay.
 
 **Separate workstreams.** Phase B is the optional Riot recorder. Keep B1 on hold pending Riot clarification and creator approval. Preserve the [Match #3 intervention baseline](Development%20Roadmap.md#match-3-editorial-intervention-baseline) independently of review rotation when the next edit is requested.
 

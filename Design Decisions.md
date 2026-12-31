@@ -383,13 +383,18 @@ The creator selected **B for all three decisions**. See [the roadmap](Developmen
 
 ## 26. Package 2C opening score and uncertain action
 
-The creator sometimes starts recording after gameplay begins and selected **B for both decisions**. The [investigation plan](Development%20Roadmap.md#package-2c-late-start-recordings) awaits a request to proceed. No change to detection or cutting has been authorised.
+The creator sometimes starts recording after gameplay begins and selected **B for both decisions**. After reviewing [2C.1](Development%20Roadmap.md#package-2c-late-start-recordings), the creator approved 2C.2–2C.5 including automatic recognition retries.
 
-**Evidence so far.** `hud.measure` waits for stable visual fields before OCR. `planner.detect` currently compares the first valid score against 0/0/0 and rejects changes above five in any field. An initial 3/2/4 could therefore suggest a kill, death and assist at the start. An initial 7/2/3 could leave later scores rejected against zero. The effect on actual edits remains unmeasured.
+**Why this changed.** Comparing the first score against zero created historical kill, death and assist events. A false death could unlock early cuts and suppress recall transitions. Starting above five in any counter could reject every later reading. A stable picture also gave incorrect OCR at Match #2 source 400. Of 157 samples, 104 read `211/2` and 53 correctly read `2/1/2`. Waiting for a picture change delayed the first valid result until 478.5.
 
 | Decision | Approved choice B | Reason |
 | --- | --- | --- |
 | Opening KDA | Establish a stable, validated initial reading automatically. | A single OCR error can distort later comparisons. Routine manual score entry would add work. Evaluate the existing stability check before adding new thresholds. |
 | Uncertain openings | Conservatively protect potentially meaningful action and flag it for review. | A first score alone cannot date a kill. Health, enemy activity, abilities and commentary can support retention without inventing an event or imposing a fixed opening length. |
 
-Distinguish a score already present at the start from a change observed after a reliable reading. An increase of two assists between readings does not establish two exact timestamps. Keep negative game and wave origins valid. No confidence threshold or protection duration has been agreed.
+**Implementation defaults.** These are engineering choices, not creator timing preferences.
+
+- Sample visible KDA at 2 Hz for up to ten visible seconds, then every five seconds and on visual changes or stable-state captures until confirmed. Require matching valid totals on distinct samples. Ignore malformed readings and restart the candidate on a different valid total. Store the first matching time and confirmation time separately. The same recogniser handles ordinary changes. New HUD cache keys include the score logic.
+- Only subsequent nondecreasing changes of at most five per field generate events. A jump of two assists still has only one observed timestamp. Without confirmation on a fresh scan, rely on independent evidence and flag review. Legacy change-only caches allow a provisional first visual state. A quick repeated correction can supersede an isolated nonzero read without supporting glyph change. Repeated systematic OCR errors and rapid merged changes remain possible.
+- Preserve negative game and wave origins. A supported empty bar across the first six samples indicates an existing death screen. Ignore delayed death increments until observed alive. Unknown health stays unknown. The first genuine post-wave reset still controls the opening rule.
+- Connect overlapping evidence to source zero for uncertain late openings. Strong combat signals contribute seven seconds before and five after. Basic abilities, enemy and feed cues contribute two seconds on each side. Include existing speech windows. Extend normal protection through that connected action, with no fixed opening duration. Respect explicit boundaries and manual cuts. Report the evidence, timing and suggested review range even with a CSV.
