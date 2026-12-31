@@ -398,3 +398,18 @@ The creator sometimes starts recording after gameplay begins and selected **B fo
 - Only subsequent nondecreasing changes of at most five per field generate events. A jump of two assists still has only one observed timestamp. Without confirmation on a fresh scan, rely on independent evidence and flag review. Legacy change-only caches allow a provisional first visual state. A quick repeated correction can supersede an isolated nonzero read without supporting glyph change. Repeated systematic OCR errors and rapid merged changes remain possible.
 - Preserve negative game and wave origins. A supported empty bar across the first six samples indicates an existing death screen. Ignore delayed death increments until observed alive. Unknown health stays unknown. The first genuine post-wave reset still controls the opening rule.
 - Connect overlapping evidence to source zero for uncertain late openings. Strong combat signals contribute seven seconds before and five after. Basic abilities, enemy and feed cues contribute two seconds on each side. Include existing speech windows. Extend normal protection through that connected action, with no fixed opening duration. Respect explicit boundaries and manual cuts. Report the evidence, timing and suggested review range even with a CSV.
+
+## 27. Package 3A preparation and analysis signals
+
+The creator selected both design choices after the Package 3 walkthrough. The [implementation and validation plan](Development%20Roadmap.md#package-3a-independent-preparation) is pending. The current launcher still uses combined preparation.
+
+| Decision | Creator selection | Rationale and trade-off |
+| --- | --- | --- |
+| 1 · Initial preparation | **A** — separate video and audio commands on every cache miss for the relevant branch. | One strategy handles fresh runs and revisions and supports later scheduling experiments. Opening the source separately may cost time on fresh runs. Measure that cost against the previous combined command. The adaptive combined-first-run option was declined. |
+| 2 · Signal storage | **B** — cache visual measurements and audio loudness independently, then assemble the existing `signals.json`. | A track switch can reuse motion, saturation and scene detection. The extra cache files require alignment checks. Recalculating the entire signal table on each track change was declined. |
+
+**Starting point.** [Package 1](#23-full-workflow-benchmark-and-recommendations) measured 135.213 seconds preparing media and 129.410 seconds transcribing. A track switch missed all seven analysis caches and took 324.432 seconds. The main expected benefit is faster revisions. Initial speedup remains unproven.
+
+**Implementation notes.** In `LeagueTools/analyze.py`, the single `prepare` key currently includes the source digest, selected track and video graph. Keep source verification common. Group `scan.avi`, `field.avi`, `hud.mkv` and `hud-filter.json` together. Group the mono 16 kHz `voice.wav` and `speech_track.json` separately. Preserve the branch-specific integrity checks in `integrity.py` and the combined validation path used by `timeline.py`. Use independent stage keys and markers through `pipeline.stage`. An old combined marker alone cannot establish independent cache validity.
+
+In `run.py` and `scan.py`, separate dependencies on the overview video and selected WAV. Preserve the row order `[motion, saturation, RMS, scene change]`, rounding, sample count and final audio window. Transcription still depends on the selected audio, models and vocabulary. A transcription track change must leave export track selection alone. Keep execution sequential during 3A. Shared render audio and concurrent writers to `cache.json` are outside this package.

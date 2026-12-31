@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. Package 3 awaits discussion and approval.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. The creator selected both [Package 3A](#package-3a-independent-preparation) design choices. Benchmarking and implementation are pending.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -146,13 +146,28 @@ Completed in `1096094` after the creator approved [both B choices](Design%20Deci
 - Both regression manifests passed (53 files). Cached events, cuts and protection matched the prior revision exactly for both matches. The refreshed 647 paired Match #2 samples preserved the plan. All 23 manual CSV frame ranges matched. The five-second Pickaxe review rendered 300 frames with matching audio duration, zero measured alignment offset and the 120 ms cue delay. Isolated mic comparison was unavailable for that preview. No full launcher rerun, full render or editorial watch was performed.
 - Private checks are under `Edits/P2C-real`, `Edits/P2C-suite` and `Edits/P2C-reg`. Keep both existing edits and the known historical editorial discrepancies. Match #3 can provide a new validation case without deliberately starting late. Rapid score changes can still merge and matching OCR errors can still mislead. Review very short recordings for insufficient clock samples.
 
-### Video-only recommendations
+### Package 3A independent preparation
 
-Package 3 remains a proposal awaiting creator approval. Keep Phase B on its existing hold.
+The creator selected [A for preparation and B for signals](Design%20Decisions.md#27-package-3a-preparation-and-analysis-signals). Wait for a request to start. Use the existing Match #2 recording in a new private workspace. Preserve the registry, historical edits, regression collections and previous benchmark evidence. Match #3 is unnecessary for this comparison.
 
-| Proposed order | Work | Acceptance evidence |
+1. **Baseline.** Record the revision and settings. Repeat fresh track 2 automatic planning, a cached repeat, a switch to track 1 and its cached repeat. Include a return to track 2 and the historical manual CSV. Capture wall time, identification, individual stage times, cache hits, output sizes and storage stalls. Package 1 timings predate the reliability changes and serve as historical context only.
+2. **Preparation.** Use separate sequential FFmpeg commands and independent validation for video and transcription audio. Keep one decoder for all three video proxies. Preserve source identity, preflight checks and one rebuild of a damaged generated cache. Maintain full validation when consuming prepared files directly.
+3. **Signals.** Cache visual measurements separately from loudness. Reassemble the existing four fields at 2 Hz. Reject missing, extra or misaligned samples. Keep the launcher, planner, review and export interfaces compatible.
+4. **Independent verification.** Repeat the baseline on identical inputs. A track change must reuse all three proxies, visual signals, clock, HUD, gameplay and inventory. Compare audio, transcript, combined signals and plan with a clean run on the same selected track. Different tracks may legitimately produce different cuts. Check unchanged automatic and manual timelines, both regression manifests, unit tests, lint and public paths. Damage a WAV and a video proxy separately. Only the affected preparation branch should rebuild, and failed recovery must stop safely.
+5. **Report before 3B.** Compare fresh-run cost, track-switch savings, cached repeats, storage and output equivalence. Separate measurement noise from repeatable differences. Report any regressions and remaining review work.
+
+### Later Package 3 proposals
+
+These experiments await separate decisions. Establish a current baseline for each, keep final QC and preserve the full editorial watch.
+
+| Package | Proposed work | Acceptance evidence |
 | --- | --- | --- |
-| 3 · Performance | Separate audio and video preparation first. Then trial draft bitrate settings, shared audio caches, verified source reuse and limited concurrency. | Repeat the relevant Package 1 runs on identical inputs. Check cache hits, content, timing, storage and review quality before accepting speed gains. |
+| 3B · Lighter previews | Trial hardware targets of 3–4 Mbps for draft and 6–8 Mbps for review. Keep final at 16 Mbps. | Compare size, time, HUD legibility, motion, transitions, icons and sync. |
+| 3C · Shared render audio | Reuse compatible PCM segments across export modes. | Verify audio identity, invalidation after mix or cut changes and safe per-mode cleanup. |
+| 3D · Recording identification | Investigate verified identity reuse across operations in a session. | Preserve full checks for registration, changes, uncertainty and final delivery. Changed bytes must retain distinct identities. |
+| 3E · Limited concurrency | Compare sequential preparation with at most two concurrent branches initially. | Measure wall time, contention, responsiveness and failure recovery. Preserve a sequential fallback. |
+
+Suggested performance goals for evaluation are fresh planning under five minutes, cached planning consistently under 15 seconds, a track change under three minutes and a draft below 700 MB on Match #2. These are estimates for discussion, not measured results or creator requirements.
 
 Longer term, evaluate versioned render plans, reuse of verified complete exports, smaller video segments and reproducible audio finishing. For future timing comparisons, record storage stalls, response times and competing transfers where measurable. Flag affected runs and repeat under comparable conditions before attributing a slowdown to the editor.
 
