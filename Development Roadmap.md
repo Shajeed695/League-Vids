@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. Both [Package 3B](#package-3b-lighter-previews) design choices are approved. Benchmarking and implementation are pending.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. Both [Package 3B](#package-3b-lighter-previews) design choices and implementation are approved. Baseline benchmarking is paused after five exports.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -171,7 +171,11 @@ The creator selected [A for preparation and B for signals](Design%20Decisions.md
 
 ### Package 3B lighter previews
 
-The creator selected [B for both decisions](Design%20Decisions.md#28-package-3b-preview-encoding). Wait for a request to start. Use Match #2 in a new private workspace with its own registry. Preserve historical edits, regression collections and prior benchmark evidence. Match #3 is unnecessary.
+The creator selected [B for both decisions](Design%20Decisions.md#28-package-3b-preview-encoding) and approved implementation. Preserve historical edits, regression collections and prior benchmark evidence. Match #3 is unnecessary.
+
+**Restart checkpoint · 3B.1.** The isolated Match #2 baseline at `371b25d` completed draft and review cold and cached, plus final cold. Both previews reused all 23 video and audio segments on repeat. Timing was affected by system load. Use the child pipeline time for review repeat because its wall time is unavailable. Keep all five measurements.
+
+When asked to resume, have an independent tester check `Edits/P3B-before/results.json` and run `.\.league-env\Scripts\python.exe Edits/P3B-before/continue_benchmark.py final repeat` from the repository root. Preserve the warm cache. Allow the disk to settle between runs. If responsive, repeat affected preview timings using unique labels such as `draft cold2 --reset-cache` then `draft repeat2` with the same script. The reset archives that isolated mode's cache. Never rerun the original batch over this workspace. Review the prepared private `Edits/P3B-trials/trials.py` before running it with `--run` for 3B.2. No trials or renderer changes yet.
 
 1. **3B.1 · Baseline.** Before changing the renderer, export the historical 23-shot Match #2 timeline in draft, review and final modes. Use the same settings, decisions and `final.csv` as the Package 3A manual check. Record the revision, actual encoder, output bitrate, MP4 and cache bytes, wall time, QC time and repeat cache hits.
 2. **3B.2 · Compare excerpts.** Compare AMD draft at 3, 4 and 16 Mbps and review at 6, 8 and 16 Mbps. Compare software candidates against CRF 18 separately. Inspect fast combos, crowded fights, farming, HUD text, gold, dark scenes, transitions and purchase icons at matching frames. Supplement visual review with objective measurements where practical.
