@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) implements review rotation, export identity and standalone QC. The shop limiter recommendation awaits approval. Package 2C is proposed separately from Phase B.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) implements review rotation, export identity and standalone QC. The creator approved the shop limiter correction. Package 2C is proposed separately from Phase B.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -127,7 +127,9 @@ The full run used an isolated code copy. The final integrity module added a zero
 
 **Mastered copy.** Standalone QC inspected all 67,084 frames in the existing 1080p60 edit. The command took 84.8 s, including 77.4 s of inspection and 1.555 s to identify the 2.31 GB MP4. Original and copy hashes were unchanged. QC flagged the intentional 0.833 s of closing black. With no matching export reference or temporary mix, mic, alignment, icon and cue comparisons remained unverified. These tests used cached inputs and short renders. They did not repeat fresh extraction, a full encode or a full editorial watch.
 
-**Audio.** The [shop cue comparison](Design%20Decisions.md#25-package-2b-review-and-quality-control) confirmed automatic levelling across each cue-enabled shot. Keep the production mix unchanged pending approval. Detector work, automatic mastering and performance redesign remain separate.
+**Approved audio follow-up.** Disabled automatic levelling only in the [shop limiter](Design%20Decisions.md#25-package-2b-review-and-quality-control). All 107 tests and the project lint and public path checks passed. Restoring the old filter in an isolated test reproduced the +0.355 dB lift. With the correction, the synthetic cue started at sample 5,760 (120 ms) and a −3 dB adjustment measured −3.001 dB.
+
+On the Match #2 Pickaxe return, the post-cue background matched the no-cue version within 0.001 dB in both PCM and decoded AAC. The six-second review retained all 360 frames, identical decoded video, cue timing and both mic samples. The cached automatic cuts and protected intervals matched Package 1. A separate loud fight peaked at 0.960 in PCM and 0.968 after AAC decoding, below full scale. Listening covered the old and new preview. No historical edits were remixed. Detector work, automatic mastering and performance redesign remain separate.
 
 ### Video-only recommendations
 

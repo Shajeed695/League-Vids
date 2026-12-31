@@ -208,9 +208,11 @@ def export(
                     ]
                 )
                 if sound:
+                    # Automatic limiter levelling would boost the entire shot,
+                    # including commentary before and after the purchase cue.
                     audio += (
                         f"[bed];[1:a]aresample=48000,atrim=end=1.2,adelay=120:all=1,volume={0.64 * 10 ** (gain(shop_db) / 20)}[shop];"
-                        "[bed][shop]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:latency=1"
+                        "[bed][shop]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.96:level=0:latency=1"
                     )
             expected = count
             if fps == 30:

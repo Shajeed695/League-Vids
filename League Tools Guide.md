@@ -167,7 +167,7 @@ For a verified mic edit, inspect the proposed source and destination. Each mute 
 
 The first pass uses tiny.en with League vocabulary. Add a list of player names or phrases to `vocabulary` in settings.json. Uncertain segments get a second local base.en pass. A replacement must have higher average confidence, comparable length and similar endpoints. **words.json** retains timings and confidence. **retries.json** preserves both readings. Confidence is a heuristic. Verify slang and names by ear. Set `second_pass` to false for tiny.en alone.
 
-Keep the default combined mix for single-track recordings. For verified OBS stems only, add the following fields inside settings.json. These example values are illustrative. A nonempty mix uses track 2 for mic, 3 for game and 4 for Discord if present. It excludes combined track 1 and tracks above 4. Gain values are dB relative to the input. shop_db adjusts only the supplied cue relative to the approved level.
+Keep the default combined mix for single-track recordings. For verified OBS stems only, add the following fields inside settings.json. These example values are illustrative. A nonempty mix uses track 2 for mic, 3 for game and 4 for Discord if present. It excludes combined track 1 and tracks above 4. Gain values are dB relative to the input. `shop_db` adjusts the supplied cue before limiting. The shop limiter can reduce loud peaks and leaves quieter gameplay and speech at their original level. Keep the default cue gain unless a different balance is wanted.
 
 ~~~json
 {
