@@ -415,3 +415,22 @@ The creator selected both design choices after the Package 3 walkthrough. See th
 **Alignment.** `scan.scan_signals` caches indexed visual measurements and RMS separately. Both must contain exactly the expected number of consecutive half-second samples starting at zero. A partial final audio window is allowed. The combined stage checks the legacy `[motion, saturation, RMS, scene change]` rows against the two inputs. This preserves the planner interface and rounding. The launcher calls preparation and signal assembly in process and retains standalone commands.
 
 **Track identity.** Both measured WAVs have the same byte length. Speech and loudness keys explicitly include the selected track alongside the file version. Transcription also depends on the models and vocabulary. The current WAV and transcript are replaced on each switch. Returning to a previous track costs another transcription but avoids retaining multiple copies. Export still defaults to track 1. Shared render audio and concurrent writes to `cache.json` remain separate proposals.
+
+## 28. Package 3B preview encoding
+
+The creator approved **B for both decisions** in the [lighter preview plan](Development%20Roadmap.md#package-3b-lighter-previews). The values below are trial settings. The renderer still uses the same encoding options across modes. [Package 1](#23-full-workflow-benchmark-and-recommendations) measured a 2.16 GB draft and 2.31 GB final on Match #2.
+
+| Decision | Creator choice | Reasoning |
+| --- | --- | --- |
+| 1 · Preview compression | **B** · Prioritise quality at 4 Mbps draft and 8 Mbps review. | Leave room for small HUD details and fast motion. Compare the lower 3 and 6 Mbps alternatives on excerpts. Adaptive encoding is deferred. |
+| 2 · Encoder coverage | **B** · Tune AMD hardware and the software fallback separately. | Keep lighter previews available on machines without AMF. Start with the proposed x264 CRF values below and validate them independently. |
+
+| Mode | Existing dimensions and rate | AMD H.264 target | libx264 CRF |
+| --- | --- | ---: | ---: |
+| Draft for pacing | 960×540 at 30 fps | 4 Mbps | 25 |
+| Review for timing and effects | 1280×720 at 60 fps | 8 Mbps | 21 |
+| Final unchanged | Source dimensions at 60 fps | 16 Mbps, 24 Mbps maximum | 18 |
+
+**Constraints.** Preserve AAC at 256 kbps, the existing mix, transitions, icons and cue timing. Keep final AMF balanced and x264 veryfast. Preview peak rates remain open for testing. CRF controls quality and does not guarantee a file size. Lower bitrate may save storage without materially reducing decode, filtering or QC time.
+
+**Cache behaviour.** In `LeagueTools/render.py`, video segment keys already include encoder options. Both video and WAV keys include the hash of the renderer file, so upgrading can trigger a one-time rebuild of both. Distinguish that from changing only the encoding profile within one version. Keep cross-mode PCM reuse for Package 3C.

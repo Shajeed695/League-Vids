@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) is complete in `2e19ca6`. [Lighter previews](#later-package-3-proposals) await a decision.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. Both [Package 3B](#package-3b-lighter-previews) design choices are approved. Benchmarking and implementation are pending.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -169,13 +169,22 @@ The creator selected [A for preparation and B for signals](Design%20Decisions.md
 
 **Recommendation.** Keep the split. Both track changes met the proposed three-minute target. Fresh planning remained above five minutes and cached repeats above 15 seconds. Transcription dominates switches. Identification used about 70% of cached wall time, supporting a later verified reuse trial in 3D. Preserve source checks. Evaluate lighter previews separately in 3B after creator approval.
 
+### Package 3B lighter previews
+
+The creator selected [B for both decisions](Design%20Decisions.md#28-package-3b-preview-encoding). Wait for a request to start. Use Match #2 in a new private workspace with its own registry. Preserve historical edits, regression collections and prior benchmark evidence. Match #3 is unnecessary.
+
+1. **3B.1 · Baseline.** Before changing the renderer, export the historical 23-shot Match #2 timeline in draft, review and final modes. Use the same settings, decisions and `final.csv` as the Package 3A manual check. Record the revision, actual encoder, output bitrate, MP4 and cache bytes, wall time, QC time and repeat cache hits.
+2. **3B.2 · Compare excerpts.** Compare AMD draft at 3, 4 and 16 Mbps and review at 6, 8 and 16 Mbps. Compare software candidates against CRF 18 separately. Inspect fast combos, crowded fights, farming, HUD text, gold, dark scenes, transitions and purchase icons at matching frames. Supplement visual review with objective measurements where practical.
+3. **3B.3 · Profiles.** Centralise mode-specific options for full previews and join reels. Preserve the launcher interface, automatic fallback, final settings, audio mix, shop cue, timing and QC. Check that changing only encoding options invalidates affected video while compatible audio remains reusable within a mode.
+4. **3B.4 · Independent verification.** Repeat full exports and cached runs on identical inputs. Compare each mode to its own baseline. Check frame ranges, frame counts, identical encoded audio for equivalent exports, 35 ms duration tolerance, sync, effects, final quality and cache behaviour. Exercise both encoders, run the suite, lint and public path checks, and report unavailable checks. Suggested Match #2 goals are draft below 700 MB and review around 1.2 GB or less. Measure speed separately.
+5. **3B.5 · Report.** Document measured trade-offs, remaining visual review and any proposed adjustments. Present results before starting 3C.
+
 ### Later Package 3 proposals
 
 These experiments await separate decisions. Establish a current baseline for each, keep final QC and preserve the full editorial watch.
 
 | Package | Proposed work | Acceptance evidence |
 | --- | --- | --- |
-| 3B · Lighter previews | Trial hardware targets of 3–4 Mbps for draft and 6–8 Mbps for review. Keep final at 16 Mbps. | Compare size, time, HUD legibility, motion, transitions, icons and sync. |
 | 3C · Shared render audio | Reuse compatible PCM segments across export modes. | Verify audio identity, invalidation after mix or cut changes and safe per-mode cleanup. |
 | 3D · Recording identification | Investigate verified identity reuse across operations in a session. | Preserve full checks for registration, changes, uncertainty and final delivery. Changed bytes must retain distinct identities. |
 | 3E · Limited concurrency | Compare sequential preparation with at most two concurrent branches initially. | Measure wall time, contention, responsiveness and failure recovery. Preserve a sequential fallback. |
