@@ -358,6 +358,7 @@ def purchase_checks(path, audio, shots, catalog, sound):
                 sp.check_output(
                     [
                         "ffmpeg",
+                        "-nostdin",
                         "-v",
                         "error",
                         "-i",

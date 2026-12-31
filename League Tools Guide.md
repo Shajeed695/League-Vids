@@ -28,6 +28,31 @@ For a manual edit, copy the linked suggested.csv to mine.csv in the match folder
 
 Reruns replace the review files and, after successful verification, the numbered MP4. Save copies you want to keep. Use the same original file to resume an edit.
 
+### Repeated edits in one session
+
+For several passes on a finished recording, open a session from the project folder. Drag and drop and the one-off commands still work.
+
+~~~powershell
+.\.league-env\Scripts\python.exe LeagueTools\run.py "Raw Footage\OBS recording.mp4" --session
+~~~
+
+Opening verifies the entire file and registers its match number. Wait for the **edit>** prompt before each command. Use the number printed by the launcher in place of 2.
+
+| Command | Result |
+| --- | --- |
+| `plan` | Build an automatic review without exporting. |
+| `plan "Edits\League\Match #2\mine.csv"` | Review the current manual cuts. |
+| `draft "Edits\League\Match #2\mine.csv"` | Export a draft. |
+| `review "Edits\League\Match #2\mine.csv" --joins 1 2 4` | Preview three joins. Omit the joins option for a full review. |
+| `final "Edits\League\Match #2\mine.csv"` | Verify the full recording again and export the final MP4. |
+| `exit` | Close the session and release the recording. |
+
+**Include the CSV on every manual command.** Omitting it selects automatic cuts again. Each command rereads settings, decisions and any CSV, runs preflight and updates the review. Change inputs only between commands. A failed preflight stops the session. Correct the reported input and reopen it.
+
+On a supported local Windows NTFS drive, the editor blocks writes and replacement for the duration of a session or one-off operation. Moving or renaming the recording or its parent folders can be blocked until exit. Finish recording in OBS first. A restart always verifies the source again. If protection is unavailable, the session reports why and checks the full file before each operation and before publishing its results. One-off commands may be faster in that case. If the source changes, stop and check it before continuing.
+
+The match's `benchmarks.jsonl` separates `session_open`, per-command `identify`, any additional `source_recheck` and `pipeline` times. Bytes avoided estimate skipped hashing work. They do not measure physical disk reads. MP4 verification remains separate.
+
 ### Validation and recovery
 
 The launcher registers the recording, then checks the 16:9 60 fps source, required audio tracks, settings, decisions, local models, item catalogue and any manual CSV before analysis. If validation fails, correct the named input and run the same command again. Registration may already have assigned a match number. A previous review or MP4 can still be present after a failed run.
@@ -122,7 +147,7 @@ After successful QC the editor retires obsolete segments. Use `--release-cache` 
 
 In `benchmarks.jsonl`, the render row's `cache_bytes` now covers the whole output cache. Older rows counted only the selected mode. Use `video_bytes_by_mode` for video and `audio_cache` for unique WAV bytes, avoided duplication, repairs and reuse by mode. Audio processing time covers segment generation, validation and assembly. AAC encoding and QC are separate from that figure. Run one export at a time per output folder.
 
-**benchmarks.jsonl** appends measured stage times, cache hits, bytes, clip counts, review priorities, detected and skipped events, transcription retries, decisions and QC warnings. Rendering time includes QC. Pipeline time includes all stages. Byte counts describe files on disk, not peak disk or memory usage. These metrics cannot measure ChatGPT billing or count undetected gameplay.
+**benchmarks.jsonl** appends measured stage times, cache hits, bytes, clip counts, review priorities, detected and skipped events, transcription retries, decisions and QC warnings. Rendering time includes QC. Pipeline time covers one operation. Session opening and time spent waiting at the prompt are separate. Byte counts describe file sizes or hashing work. Peak disk and memory usage, ChatGPT billing and undetected gameplay are unmeasured.
 
 ## Gameplay and audio
 

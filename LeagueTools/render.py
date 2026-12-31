@@ -64,6 +64,7 @@ def export(
     evidence=None,
     settings=None,
     joins=None,
+    verify_source=None,
 ):
     start = time.perf_counter()
     if not digest:
@@ -319,6 +320,8 @@ def export(
         result = out / f"{out.name}{suffix}.mp4"
         from qc import certify_export
 
+        if verify_source:
+            verify_source()
         certify_export(
             final,
             result,

@@ -1,39 +1,27 @@
 """Permanent local match numbers shared by all editing stages."""
 
-import hashlib
-import os
 import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from source_identity import RecordingSession
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def edit_dir(src, root=ROOT):
-    src = Path(src).resolve(strict=True)
+    with RecordingSession(src) as session:
+        result = register(session.path, session.digest, root)
+        session.check()
+        return result
+
+
+def register(src, digest, root=ROOT):
+    """Register a recording with a caller-verified full SHA-256 digest."""
+    src = Path(src)
     edits = root / "Edits" / "League"
     index = root / "matches.sqlite3"
-    stat = src.stat()
-    signature = f"{stat.st_size}:{stat.st_mtime_ns}:{src}"
-    # Child processes of run.py can reuse the parent's hash for this exact input.
-    if os.environ.get("LEAGUE_SOURCE_STAT", signature) != signature:
-        raise ValueError("Recording changed between stages. Stop and check the source.")
-    digest = (
-        os.environ.get("LEAGUE_SOURCE_HASH")
-        if "LEAGUE_SOURCE_STAT" in os.environ
-        else None
-    )
-    if not digest:
-        with src.open("rb") as f:
-            digest = hashlib.file_digest(f, "sha256").hexdigest()
-        if (
-            src.stat().st_mtime_ns != stat.st_mtime_ns
-            or src.stat().st_size != stat.st_size
-        ):
-            raise ValueError(
-                "Recording changed during identification. Finish recording first."
-            )
     named = re.fullmatch(r"Match #(\d+)", src.stem, re.I)
     requested = int(named[1]) if named else None
     with closing(sqlite3.connect(index)) as db, db:

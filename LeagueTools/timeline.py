@@ -7,6 +7,7 @@ import math
 import re
 import subprocess
 import time
+from contextlib import ExitStack
 from itertools import cycle
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from hud import ROOT, extract, proxy
 from hud_geometry import STANDARD
 from integrity import expected_frames, validate_prepared
 from items import DEFAULT_PATCH, choose, inventories, trinket_ids
-from matches import edit_dir
+from matches import register
 from pacing import suggestions
 from pipeline import code, detector_key, record, stage, version, write
 from pipeline import read as optional
@@ -35,6 +36,7 @@ from planner import (
 from regions import observations
 from render import export, probe
 from revisions import publish, staging
+from source_identity import RecordingSession
 from validation import preflight, speech_track
 
 
@@ -276,8 +278,10 @@ def gameplay_end(samples, duration, override=None):
     return override or min(duration, valid[-1] / STANDARD.sample_rate + 5.5)
 
 
-def main(prepare=None):
-    parser = argparse.ArgumentParser()
+def main(prepare=None, argv=None, *, session=None):
+    parser = argparse.ArgumentParser(
+        epilog="For repeated operations use run.py SOURCE --session." if prepare else None
+    )
     parser.add_argument("source", type=Path)
     parser.add_argument("csv", nargs="?", type=Path)
     parser.add_argument("--plan-only", action="store_true")
@@ -286,17 +290,40 @@ def main(prepare=None):
     parser.add_argument(
         "--joins", nargs="+", type=int, help="Preview selected one-based join numbers"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.joins and (args.mode == "final" or args.plan_only):
         parser.error("--joins needs --mode draft or --mode review and an export")
     started = time.perf_counter()
+    with ExitStack() as resources:
+        # One-off launches own a fresh handle until the last reader finishes.
+        # Interactive commands borrow the handle held across prompts.
+        opening = session is None
+        if opening:
+            try:
+                session = resources.enter_context(RecordingSession(args.source))
+            except (ValueError, OSError) as error:
+                parser.error(f"Cannot identify recording: {error}")
+        return _execute(args, parser, prepare, session, opening, started)
+
+
+def _execute(args, parser, prepare, session, opening, started):
     try:
         src = args.source.resolve(strict=True)
         before = src.stat()
-        out, digest = edit_dir(src, ROOT)
+        if src != session.path:
+            raise ValueError("Recording path changed during the session.")
+        if opening:
+            digest, metrics = session.digest, session.open_metrics.copy()
+            metrics["method"] = "full"
+        else:
+            digest, metrics = session.identify(
+                final=args.mode == "final" and not args.plan_only
+            )
+        metrics["hash_seconds"] = metrics.pop("seconds")
+        out, digest = register(src, digest, ROOT)
         if prepare:
             out.mkdir(parents=True, exist_ok=True)
-            record(out, "identify", started, bytes=before.st_size)
+            record(out, "identify", started, bytes=before.st_size, **metrics)
         started = time.perf_counter()
         settings = out / "settings.json"
         inputs = [src, settings, out / "decisions.json"]
@@ -319,6 +346,14 @@ def main(prepare=None):
         validate_prepared(out, streams, speech_track(cfg, streams), deep=True)
     if stamps() != original:
         parser.error("Recording or edit inputs changed during analysis. Run again.")
+    session.check()
+
+    def verify_source():
+        start = time.perf_counter()
+        metrics = session.finish()
+        if metrics:
+            record(out, "source_recheck", start, hash_seconds=metrics.pop("seconds"), **metrics)
+
     if not settings.exists():
         config = dict(
             game_zero=None,
@@ -518,6 +553,7 @@ def main(prepare=None):
             analysis=out,
             config=cfg,
         )
+        verify_source()
         review_revision = publish(out, review, source=src)
     print("Review", review_revision, "•", out / "Review.html")
     if not args.plan_only:
@@ -541,6 +577,7 @@ def main(prepare=None):
             evidence=out,
             settings=cfg,
             joins=args.joins,
+            verify_source=verify_source,
         )
     return out
 
