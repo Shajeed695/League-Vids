@@ -26,6 +26,7 @@ from pipeline import read as optional
 from planner import ROUGH_TARGET, detect, game_zero, plan, reset_skip, speech_windows
 from regions import observations
 from render import export, probe
+from revisions import publish, staging
 from validation import preflight, speech_track
 
 
@@ -151,14 +152,14 @@ def league_terms(line):
         (r"profane hydra", "Profane Hydra"),
         (r"voltaic cycle ?sword", "Voltaic Cyclosword"),
     ]:
-        line = re.sub(r"\b" + pattern + r"\b", term, line, flags=re.I)
+        line = re.sub(r"\b" + pattern + r"\b", term, line, flags=re.IGNORECASE)
     return line
 
 
-def report(out, shots, events, speech, sound, protected, zero):
+def report(out, shots, events, speech, sound, protected, zero, *, match_name=None):
     elapsed = 0
     notes = [
-        f"# {out.name} gameplay review",
+        f"# {match_name or out.name} gameplay review",
         "",
         "Times below are source times unless marked edit.",
         "",
@@ -166,7 +167,7 @@ def report(out, shots, events, speech, sound, protected, zero):
     missing = False
     windows = speech_windows(speech)
     previous = None
-    with (out / "suggested.csv").open("w", newline="") as f:
+    with (out / "suggested.csv").open("w", encoding="utf8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["start", "end", "edit", "major", "item"])
         for shot in shots:
@@ -238,7 +239,7 @@ def report(out, shots, events, speech, sound, protected, zero):
     (out / "plan.json").write_text(
         json.dumps(dict(shots=shots, events=events, protected=protected), indent=2)
     )
-    print(len(shots), "clips •", round(elapsed, 2), "seconds •", out)
+    print(len(shots), "clips •", round(elapsed, 2), "seconds")
 
 
 def join_preview(shots, indices):
@@ -443,7 +444,6 @@ def main(prepare=None):
     sound = ROOT / "Sound effects" / "shop.wav"
     if not sound.is_file():
         sound = None
-    report(out, shots, events, speech, sound, protected, zero)
     prompts = (
         suggestions(
             shots,
@@ -459,20 +459,47 @@ def main(prepare=None):
         if cfg.get("pacing", True)
         else []
     )
-    write(out / "pacing.json", prompts)
-    save_checks(
-        out,
-        profile,
-        audit(
-            shots, events, speech, signals, track, cfg, zero, rows, catalog, trinkets
-        ),
-        samples,
-    )
     from review import package
 
-    package(
-        src, out, shots, events, speech, samples, rows, choices, sound, bool(args.csv)
-    )
+    with staging(out) as review:
+        report(
+            review, shots, events, speech, sound, protected, zero, match_name=out.name
+        )
+        write(review / "pacing.json", prompts)
+        save_checks(
+            review,
+            profile,
+            audit(
+                shots,
+                events,
+                speech,
+                signals,
+                track,
+                cfg,
+                zero,
+                rows,
+                catalog,
+                trinkets,
+            ),
+            samples,
+            analysis=out,
+        )
+        package(
+            src,
+            review,
+            shots,
+            events,
+            speech,
+            samples,
+            rows,
+            choices,
+            sound,
+            bool(args.csv),
+            analysis=out,
+            config=cfg,
+        )
+        review_revision = publish(out, review, source=src)
+    print("Review", review_revision, "•", out / "Review.html")
     if not args.plan_only:
         if args.joins:
             shots = join_preview(shots, args.joins)
@@ -490,6 +517,10 @@ def main(prepare=None):
             shop_db=cfg.get("shop_db", 0),
             digest=digest,
             release=args.release_cache,
+            review_revision=review_revision,
+            evidence=out,
+            settings=cfg,
+            joins=args.joins,
         )
     return out
 

@@ -70,6 +70,10 @@ def export(
     release=False,
     mix_config=None,
     shop_db=0,
+    review_revision=None,
+    evidence=None,
+    settings=None,
+    joins=None,
 ):
     start = time.perf_counter()
     if not digest:
@@ -325,12 +329,29 @@ def export(
             raise RuntimeError("Export length mismatch")
         suffix = "" if mode == "final" else f" - {mode}"
         result = out / f"{out.name}{suffix}.mp4"
-        from quality import inspect
+        from qc import certify_export
 
-        inspect(
-            final, out, mode, shots, catalog, sound, tmp / "mix.wav", (v, a), mix_config
+        certify_export(
+            final,
+            result,
+            mode,
+            shots,
+            catalog,
+            sound,
+            tmp / "mix.wav",
+            (v, a),
+            evidence=evidence or out,
+            review_revision=review_revision,
+            source_tracks=sum(s["codec_type"] == "audio" for s in streams),
+            source_sha256=digest,
+            joins=joins,
+            settings={
+                **(settings or {}),
+                "encoder": encoder,
+                "mix": mix_config,
+                "shop_db": shop_db,
+            },
         )
-        final.replace(result)
     for path in cache.iterdir():
         if (
             (release or path not in used)

@@ -103,18 +103,18 @@ def calibration_tile(frame, geometry=STANDARD):
     return tile
 
 
-def hud_sheet(out, samples, geometry=STANDARD):
+def hud_sheet(out, samples, geometry=STANDARD, *, analysis=None):
     valid = [i for i, r in enumerate(observations(samples)) if r.in_game and r.alive]
     if not valid:
         return False
-    cap = cv2.VideoCapture(str(out / "hud.mkv"))
+    cap = cv2.VideoCapture(str((analysis or out) / "hud.mkv"))
     tiles = []
     try:
         for i in [valid[len(valid) * n // 10] for n in (1, 5, 9)]:
             cap.set(cv2.CAP_PROP_POS_FRAMES, i)
             ok, f = cap.read()
             if not ok:
-                return False
+                raise ValueError(f"Missing calibration HUD frame {i}")
             tile = calibration_tile(f, geometry)
             cv2.putText(
                 tile,
@@ -128,7 +128,9 @@ def hud_sheet(out, samples, geometry=STANDARD):
             tiles.append(tile)
     finally:
         cap.release()
-    return cv2.imwrite(str(out / "calibration.jpg"), np.vstack(tiles))
+    if not cv2.imwrite(str(out / "calibration.jpg"), np.vstack(tiles)):
+        raise OSError(out / "calibration.jpg")
+    return True
 
 
 def audit(shots, events, speech, signals, track, cfg, zero, rows, catalog, trinkets):
@@ -272,8 +274,8 @@ def audit(shots, events, speech, signals, track, cfg, zero, rows, catalog, trink
     )
 
 
-def save_checks(out, profile, report, samples, geometry=STANDARD):
-    profile["sheet"] = hud_sheet(out, samples, geometry)
+def save_checks(out, profile, report, samples, geometry=STANDARD, *, analysis=None):
+    profile["sheet"] = hud_sheet(out, samples, geometry, analysis=analysis)
     write(out / "calibration.json", profile)
     write(out / "audit.json", report)
     print(

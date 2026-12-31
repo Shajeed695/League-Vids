@@ -67,18 +67,32 @@ def sheet(cap, path, left, right):
 
 
 def package(
-    src, out, shots, events, speech, samples, rows, choices, sound, manual=False
+    src,
+    out,
+    shots,
+    events,
+    speech,
+    samples,
+    rows,
+    choices,
+    sound,
+    manual=False,
+    *,
+    analysis=None,
+    config=None,
 ):
     start = time.perf_counter()
+    analysis = analysis or out
     samples = observations(samples)
-    words = read(out / "words.json", [])
-    config = read(out / "settings.json", {})
+    words = read(analysis / "words.json", [])
+    if config is None:
+        config = read(analysis / "settings.json", {})
     windows = speech_windows(speech)
-    cap = cv2.VideoCapture(str(out / "scan.avi"))
+    cap = cv2.VideoCapture(str(analysis / "scan.avi"))
     elapsed = 0
     joins = []
     notes = []
-    retries = read(out / "retries.json", [])
+    retries = read(analysis / "retries.json", [])
     if retries:
         notes.append(
             f"Second pass reviewed {len(retries)} passages and used {sum(r['accepted'] for r in retries)} alternatives. Compare retries.json when unsure."
@@ -92,7 +106,7 @@ def package(
         )
     if not words:
         notes.append("No words detected. Check microphone and track assignment.")
-    if read(out / "speech_track.json", 1) == 1:
+    if read(analysis / "speech_track.json", 1) == 1:
         notes.append(
             "Mixed or primary track used for transcription. Verify mic by ear."
         )
@@ -185,7 +199,7 @@ def package(
     html = [
         '<!doctype html><meta charset="utf-8"><title>Join review</title>',
         "<style>body{background:#15191e;color:#eee;font:16px system-ui;max-width:960px;margin:auto;padding:1em}video{width:100%;max-height:38vh;position:sticky;top:0;background:black}img{width:100%}button{margin:.4em;padding:.6em}.high{color:#ffae88}.medium{color:#ffdf88}.low{color:#90dfba}</style>",
-        f"<h1>{escape(out.name)} · Join review</h1>",
+        f"<h1>{escape(analysis.name)} · Join review</h1>",
         f'<video id="player" controls preload="metadata" src="{escape(src.resolve().as_uri())}"></video>',
         '<script>function jump(t){let v=document.getElementById("player");v.currentTime=t;v.play()}</script>',
         "<p>Source seconds. Rows show outgoing, skipped, skipped and incoming frames. Check every gap in motion. Metadata cannot prove a play is complete.</p>",
@@ -265,7 +279,7 @@ def package(
     )
     (out / "Review.html").write_text("\n".join(html), encoding="utf8")
     record(
-        out,
+        analysis,
         "review",
         start,
         speech_warnings=sum(
