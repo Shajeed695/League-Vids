@@ -401,7 +401,7 @@ The creator sometimes starts recording after gameplay begins and selected **B fo
 
 ## 27. Package 3A preparation and analysis signals
 
-The creator selected both design choices after the Package 3 walkthrough. The [implementation and validation plan](Development%20Roadmap.md#package-3a-independent-preparation) is pending. The current launcher still uses combined preparation.
+The creator selected both design choices after the Package 3 walkthrough. See the [Match #2 comparison](Development%20Roadmap.md#package-3a-independent-preparation) and [operating guide](League%20Tools%20Guide.md).
 
 | Decision | Creator selection | Rationale and trade-off |
 | --- | --- | --- |
@@ -410,6 +410,8 @@ The creator selected both design choices after the Package 3 walkthrough. The [i
 
 **Starting point.** [Package 1](#23-full-workflow-benchmark-and-recommendations) measured 135.213 seconds preparing media and 129.410 seconds transcribing. A track switch missed all seven analysis caches and took 324.432 seconds. The main expected benefit is faster revisions. Initial speedup remains unproven.
 
-**Implementation notes.** In `LeagueTools/analyze.py`, the single `prepare` key currently includes the source digest, selected track and video graph. Keep source verification common. Group `scan.avi`, `field.avi`, `hud.mkv` and `hud-filter.json` together. Group the mono 16 kHz `voice.wav` and `speech_track.json` separately. Preserve the branch-specific integrity checks in `integrity.py` and the combined validation path used by `timeline.py`. Use independent stage keys and markers through `pipeline.stage`. An old combined marker alone cannot establish independent cache validity.
+**Cache ownership.** `analyze.prepare_media` verifies the recording identity and runs two sequential FFmpeg commands on a fresh plan. `prepare_video` keys the shared decode by source digest, graph and implementation. It owns `scan.avi`, `field.avi`, `hud.mkv` and `hud-filter.json`. `prepare_audio` keys the mono 16 kHz `voice.wav` and `speech_track.json` by digest, track and implementation. Each branch checks its own files on reuse and gets one rebuild on damage. Direct `timeline.py` use retains full validation of both. An old combined marker cannot establish independent cache validity.
 
-In `run.py` and `scan.py`, separate dependencies on the overview video and selected WAV. Preserve the row order `[motion, saturation, RMS, scene change]`, rounding, sample count and final audio window. Transcription still depends on the selected audio, models and vocabulary. A transcription track change must leave export track selection alone. Keep execution sequential during 3A. Shared render audio and concurrent writers to `cache.json` are outside this package.
+**Alignment.** `scan.scan_signals` caches indexed visual measurements and RMS separately. Both must contain exactly the expected number of consecutive half-second samples starting at zero. A partial final audio window is allowed. The combined stage checks the legacy `[motion, saturation, RMS, scene change]` rows against the two inputs. This preserves the planner interface and rounding. The launcher calls preparation and signal assembly in process and retains standalone commands.
+
+**Track identity.** Both measured WAVs have the same byte length. Speech and loudness keys explicitly include the selected track alongside the file version. Transcription also depends on the models and vocabulary. The current WAV and transcript are replaced on each switch. Returning to a previous track costs another transcription but avoids retaining multiple copies. Export still defaults to track 1. Shared render audio and concurrent writes to `cache.json` remain separate proposals.

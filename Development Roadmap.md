@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. The creator selected both [Package 3A](#package-3a-independent-preparation) design choices. Benchmarking and implementation are pending.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) is complete in `2e19ca6`. [Lighter previews](#later-package-3-proposals) await a decision.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -148,13 +148,26 @@ Completed in `1096094` after the creator approved [both B choices](Design%20Deci
 
 ### Package 3A independent preparation
 
-The creator selected [A for preparation and B for signals](Design%20Decisions.md#27-package-3a-preparation-and-analysis-signals). Wait for a request to start. Use the existing Match #2 recording in a new private workspace. Preserve the registry, historical edits, regression collections and previous benchmark evidence. Match #3 is unnecessary for this comparison.
+The creator selected [A for preparation and B for signals](Design%20Decisions.md#27-package-3a-preparation-and-analysis-signals). Independent testers ran the same six plan-only calls in isolated workspaces before and after the split, starting from `380b2ce`. Both used the same Match #2 recording, models, settings and historical manual inputs. Wall times include startup, identification and review. Setup, evidence collection and media comparisons are excluded. Preparation after the change sums both branches.
 
-1. **Baseline.** Record the revision and settings. Repeat fresh track 2 automatic planning, a cached repeat, a switch to track 1 and its cached repeat. Include a return to track 2 and the historical manual CSV. Capture wall time, identification, individual stage times, cache hits, output sizes and storage stalls. Package 1 timings predate the reliability changes and serve as historical context only.
-2. **Preparation.** Use separate sequential FFmpeg commands and independent validation for video and transcription audio. Keep one decoder for all three video proxies. Preserve source identity, preflight checks and one rebuild of a damaged generated cache. Maintain full validation when consuming prepared files directly.
-3. **Signals.** Cache visual measurements separately from loudness. Reassemble the existing four fields at 2 Hz. Reject missing, extra or misaligned samples. Keep the launcher, planner, review and export interfaces compatible.
-4. **Independent verification.** Repeat the baseline on identical inputs. A track change must reuse all three proxies, visual signals, clock, HUD, gameplay and inventory. Compare audio, transcript, combined signals and plan with a clean run on the same selected track. Different tracks may legitimately produce different cuts. Check unchanged automatic and manual timelines, both regression manifests, unit tests, lint and public paths. Damage a WAV and a video proxy separately. Only the affected preparation branch should rebuild, and failed recovery must stop safely.
-5. **Report before 3B.** Compare fresh-run cost, track-switch savings, cached repeats, storage and output equivalence. Separate measurement noise from repeatable differences. Report any regressions and remaining review work.
+| Run in order | Wall before (s) | Wall after (s) | Preparation before → after (s) | Identification after (s) | Speech after (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh microphone, track 2 | 384.276 | 392.119 | 162.263 → 167.309 | 14.320 | 127.026 |
+| Cached track 2 | 21.493 | 20.026 | 0.451 → 0.439 | 14.384 | 0.003 |
+| Switch to combined, track 1 | 378.823 | 140.408 | 161.511 → 2.849 | 13.840 | 118.434 |
+| Cached track 1 | 21.016 | 19.823 | 0.448 → 0.429 | 13.924 | 0.004 |
+| Return to track 2 | 396.553 | 143.987 | 163.070 → 2.751 | 14.839 | 121.251 |
+| Historical manual CSV, track 2 | 25.079 | 21.224 | 0.890 → 0.402 | 14.114 | 0.004 |
+
+**Findings.** Track switches fell by 62.9% and 63.7%. Previously all seven stages missed. Now six of ten hit on each switch. Only audio preparation, transcription, loudness and signal assembly rerun. Both repeats and the manual run hit all ten. The new signal caches added 282,827 bytes to the fresh plan. The fresh match folder grew from 937,944,213 to 938,227,891 bytes.
+
+**Equivalence.** All six full plans, signals, speech, words and retries matched their corresponding baselines exactly. Both selected WAVs matched independent source extractions. All three proxies matched across 3,337 decoded frames each and kept their timestamps through both switches. Track 2 produced 18 shots and 75,353 frames, track 1 produced 20 shots and 75,744 frames, and the manual plan preserved all 23 shots and 67,084 frames. All had 681 events. A separate clean track 1 run took 396.111 s and matched the switched plan, audio and signals. The original registry, edits, recording and regression files retained their sizes and timestamps.
+
+**Limits.** Fresh track 2 took 7.843 s longer, including 5.046 s more in preparation and 5.319 s more in transcription. Separate audio extraction took 2.114 s. One paired run per scenario cannot establish a repeatable fresh or cached speed difference. Windows file caches remained active. Storage stalls and peak resource use were unmeasured. No new full-match export or audiovisual review was performed.
+
+**Recovery and regression.** All 126 unit tests, Ruff and the public path check passed. A one-second synthetic fixture gave FFprobe too few HUD samples to verify 2 fps. The independent retest used three seconds with the same checks. Eleven additional checks covered independent WAV and proxy repair, failed rebuilds with no success marker, legacy markers, malformed or shifted readings and a partial final audio window. Both regression manifests passed (53 files). Cached events, cuts and protected ranges stayed identical for both matches, including refreshed Match #2 planning from 647 sample pairs. Existing editorial review cases remain open.
+
+**Recommendation.** Keep the split. Both track changes met the proposed three-minute target. Fresh planning remained above five minutes and cached repeats above 15 seconds. Transcription dominates switches. Identification used about 70% of cached wall time, supporting a later verified reuse trial in 3D. Preserve source checks. Evaluate lighter previews separately in 3B after creator approval.
 
 ### Later Package 3 proposals
 

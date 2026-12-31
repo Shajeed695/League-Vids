@@ -36,7 +36,7 @@ Use one **start** and one **end** column. Extra columns such as notes are fine. 
 
 Warnings let the run continue. Check unrecognised settings for spelling errors and confirm quiet transcription tracks in the calibration report. A silent track with complete samples is valid. The tools allow 100 ms for audio packet timing and resampling. Missing required tracks or audio ending too early stop the run. If recording began mid-game, **game_zero** and **wave_meet** may be negative. Keep actual cuts within the recording.
 
-Preparation checks all three generated videos and the extracted speech WAV before marking them reusable. A damaged preparation cache gets one rebuild. A failed rebuild stops the run. Keep the recording, settings, decisions and manual CSV intact. Check the named file and available storage before trying again. Avoid changing inputs during a run.
+Preparation checks the three generated videos together and the extracted speech WAV separately. A damaged WAV gets one audio rebuild. A damaged video gets one rebuild of all three proxies. A failed rebuild stops the run. Keep the recording, settings, decisions and manual CSV intact. Check the named file and available storage before trying again. Avoid changing inputs during a run.
 
 ## Settings
 
@@ -54,7 +54,7 @@ Edit **settings.json** in the new recording directory. Times are seconds from th
 | target | New plans default to 1200 seconds for review. Existing targets (including 900) remain in effect. Protected play takes priority. Aim for roughly 15 minutes after review. |
 | keep, skip | Lists of ranges such as [[310,360],[1330,1420]]. Use skip only for an explicit removal. It overrides automatic protection. Resolve overlaps with explicit keep decisions first. |
 | patch | Data Dragon version. Default 16.24.1. Select the patch matching the recording for accurate recipes. |
-| speech_track | Optional one-based transcription track. With three or four audio tracks the default is 2 for the OBS mic, otherwise 1. For another layout set this before preparation. Changing it rebuilds dependent analysis. Export defaults to track 1. |
+| speech_track | Optional one-based transcription track. With three or four audio tracks the default is 2 for the OBS mic, otherwise 1. Changing it replaces the extracted audio, transcript and loudness measurements and refreshes the plan. Export defaults to track 1. |
 | encoder | auto tests AMD H.264 and falls back to CPU x264 if unavailable. Set libx264 to force CPU. |
 
 ## Previews, checks and revisions
@@ -104,7 +104,11 @@ Edit **decisions.json** in the match directory. Use a JSON array, source seconds
 
 ### Performance and storage
 
-The overview, 960×540 battlefield proxy (field.avi) and lossless HUD share one source decode. The first run after this upgrade rebuilds preparation and dependent caches. The field proxy for the 27:49 Match #2 recording used about 327 MB. Clock readings use the HUD. **cache.json** tracks stage signatures, input versions and output sizes and timestamps. The local source registry checks the recording digest. Transcription, OCR, gameplay signals, HUD events and inventory classification are reused when inputs match. Do not edit generated data by hand. Move aside cache.json to force a fresh analysis if dependencies outside the tracked scripts or models change. Avoid simultaneous runs on the same match.
+The overview, 960×540 battlefield proxy (field.avi) and lossless HUD share one source decode. A separate FFmpeg command extracts the selected speech track. The first launcher run after upgrading from combined preparation rebuilds both branches and dependent caches. The field proxy for the 27:49 Match #2 recording used about 327 MB.
+
+Changing only the speech track reuses all three proxies, clock readings, HUD, gameplay, inventory and visual measurements. The launcher combines indexed motion, saturation and scene changes in `signals-video.json` with loudness in `signals-audio.json` to refresh `signals.json` twice per source second. Only the current track's audio analysis is cached. Switching back transcribes it again.
+
+**cache.json** tracks stage signatures, input versions and output sizes and timestamps. The local source registry checks the recording digest. Do not edit generated data by hand. Move aside cache.json to force a fresh analysis if dependencies outside the tracked scripts or models change. Avoid simultaneous runs on the same match.
 
 The standard HUD layout lives in [hud_geometry.py](LeagueTools/hud_geometry.py). The cyan rectangle on the calibration sheet marks the inventory pixels used by both readers. Check it against the actual slots. [detectors.py](LeagueTools/detectors.py) holds recognition and event confirmation defaults. Neither file introduces new match settings. The first run after this change rebuilds preparation and dependent analysis. Keep **hud-filter.json** beside **hud.mkv** so the tools can verify the crop graph before reuse.
 
