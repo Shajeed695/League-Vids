@@ -2,7 +2,7 @@
 
 **Current position** — Phases 3A and 3B shipped. Phase 3C provides review prompts only. Phase A now includes [shared HUD geometry and detector settings](Design%20Decisions.md#18-shared-hud-profile-and-detector-defaults), [independent HUD region validity](Design%20Decisions.md#19-independent-hud-region-validity), [typed HUD observations with unknown health](Design%20Decisions.md#20-typed-hud-observations-and-unknown-health) and [video-only regression benchmarks](Design%20Decisions.md#21-video-only-benchmarks). Live API behaviour remains unverified.
 
-**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) shipped through `65462e3`. [Package 3C](#package-3c-shared-render-audio) shipped through `1decfe9`. The [Package 3D](#package-3d-recording-identification) implementation is complete in `cccca98`. Discuss 3E before implementation.
+**Video-only work** — [Package 1](#package-1-full-workflow-benchmark) is complete. [Package 2A](#package-2a-input-and-timeline-validation) shipped in `55aa2db`. [Package 2B](#package-2b-review-and-quality-control) and the approved shop limiter correction shipped through `8c79360`. [Package 2C](#package-2c-late-start-recordings) is complete in `1096094`. [Package 3A](#package-3a-independent-preparation) shipped through `da46e97`. [Package 3B](#package-3b-lighter-previews) shipped through `65462e3`. [Package 3C](#package-3c-shared-render-audio) shipped through `1decfe9`. [Package 3D](#package-3d-recording-identification) shipped through `7aafcda`. [Package 3E](#package-3e-limited-concurrency) finished its private benchmark below the 20% target. Planning remains sequential.
 
 The goal is to preserve more meaningful gameplay while reducing time spent searching through raw footage. Extra local processing may be worthwhile if it reduces manual searching and repeated AI inspection. Measure both costs. Keep the full editorial watch-through.
 
@@ -227,15 +227,25 @@ The four plans took 41.65 s separately and 24.54 s together including opening, s
 
 **Independent checks.** Windows allowed FFmpeg, FFprobe and child reads and blocked writes, replacement and parent renames. Tests covered existing writers, interruption and restart, restored timestamps, conflicting numbers, fallback, final mismatch, input reload and isolated speech and OCR workers. Both regression manifests passed (53 files). Cached cuts, events and protection matched 3C on both matches. Historical editorial discrepancies remain open. The benchmark snapshot preceded the one-off handle lifetime fix. A fresh tester confirmed the fix, passed all 139 unit tests, Ruff and the public path check, and repeated six real plans on the committed code. Automatic, original manual and revised manual plans matched on both paths. Session commands took 4.26, 5.77 and 5.68 s against 9.02, 10.79 and 10.68 s for separate launches. Each one-off hashed the source once. The full export was not repeated after the fix.
 
-**Recommendation.** Keep sessions optional. A single operation still incurs full identification. Before any 3E change, discuss a small controlled trial that overlaps transcription with video preparation after audio extraction. In 3A the audio extraction alone took only 2.11 s against 127 s for transcription. Measure contention and responsiveness, keep one cache writer and retain sequential operation as the default pending evidence. No 3E implementation is approved. Keep evidence private under `Edits/P3D-*`.
+**Recommendation.** Keep sessions optional. A single operation still incurs full identification. Keep evidence private under `Edits/P3D-*`.
 
-### Later Package 3 proposals
+### Package 3E limited concurrency
 
-These experiments await separate decisions. Establish a current baseline for each, keep final QC and preserve the full editorial watch.
+**Trial complete.** Keep the production editor sequential. The private prototype saved **13.47%** at the median, below the creator's [20% requirement](Design%20Decisions.md#31-package-3e-limited-concurrency). The launcher and production code are unchanged.
 
-| Package | Proposed work | Acceptance evidence |
-| --- | --- | --- |
-| 3E · Limited concurrency | Compare sequential preparation with at most two concurrent branches initially. | Measure wall time, contention, responsiveness and failure recovery. Preserve a sequential fallback. |
+Each Match #2 plan used track 2, identical settings and models, automatic decisions, a separate registry and empty analysis caches. Runs were serial with at least 60 seconds between them. Wall time includes startup, full source identification and planning through process exit. Each run produced a usable review without cache hits. The OS file cache was left alone.
+
+| Pair | First run | Sequential | Prototype | Time saved | Reduction |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Sequential | 340.47 s | 301.22 s | 39.25 s | 11.53% |
+| 2 | Prototype | 349.32 s | 302.25 s | 47.07 s | 13.47% |
+| 3 | Sequential | 364.34 s | 310.23 s | 54.11 s | 14.85% |
+
+**Resource use.** The prototype spent roughly two minutes per run at or above 95% system CPU, compared with zero such samples in the measured baseline intervals. Peak committed memory for the process tree stayed near 2.17 GB. The 99th percentile delay of a 100 ms scheduling probe rose from about 16 ms to 17–18 ms. This cannot establish desktop responsiveness. System counters started about 40 s into the first baseline. Disk latency spiked in the second prototype and third baseline. All runs are included. The first pair also missed the target without comparable observed spikes.
+
+**Independent checks.** All six plans matched exactly across 18 shots, 75,353 frames, 681 events and 19 protected ranges. Transcripts, words, retries and gameplay matched. The private copy passed 139 unit tests. Disposable tests covered failure of either worker, failure to launch the second worker, simulated interruption, source protection through cleanup, invalid audio, cache invalidation and sequential retry. No review appeared on failure. Physical console interruption and forced termination fallback remain unverified. This trial covered planning only. Keep code and evidence private under `Edits/P3E-*`.
+
+### Longer term performance goals
 
 Suggested performance goals for evaluation are fresh planning under five minutes, cached planning consistently under 15 seconds, a track change under three minutes and a draft below 700 MB on Match #2. These are estimates for discussion, not measured results or creator requirements.
 
