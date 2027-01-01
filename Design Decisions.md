@@ -461,7 +461,7 @@ The creator approved **B for both decisions** in [Package 3D](Development%20Road
 
 ## 31. Package 3E limited concurrency
 
-**Keep planning sequential.** The creator approved a private trial and required at least 20% less elapsed time to the first usable review before considering integration. For each fresh pair, divide the seconds saved by that pair's sequential time. The [three measured reductions](Development%20Roadmap.md#package-3e-limited-concurrency) had a median of 13.47%. No production change is authorised.
+**Keep planning sequential.** The creator approved a private trial and required at least 20% less elapsed time to the first usable review before considering integration. For each fresh pair, divide the seconds saved by that pair's sequential time. The [three measured reductions](Development%20Roadmap.md#package-3e-limited-concurrency) had a median of 13.47%. The creator chose option A after reviewing the results, closing Package 3E without integration or another trial.
 
 **What the trial tested.** The prototype validated the selected WAV first, then ran FFmpeg and transcription together with the same effective settings. The parent alone invalidated and published cache entries, validating outputs before marking success. It held source protection until both workers stopped. A sequential retry could rebuild interrupted work. Cached revisions, track switches and exports were outside this trial.
 

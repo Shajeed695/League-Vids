@@ -231,7 +231,7 @@ The four plans took 41.65 s separately and 24.54 s together including opening, s
 
 ### Package 3E limited concurrency
 
-**Trial complete.** Keep the production editor sequential. The private prototype saved **13.47%** at the median, below the creator's [20% requirement](Design%20Decisions.md#31-package-3e-limited-concurrency). The launcher and production code are unchanged.
+**Closed by creator decision (option A).** Keep the production editor sequential and end the concurrency trials. The private prototype saved **13.47%** at the median, below the creator's [20% requirement](Design%20Decisions.md#31-package-3e-limited-concurrency). The launcher and production code are unchanged.
 
 Each Match #2 plan used track 2, identical settings and models, automatic decisions, a separate registry and empty analysis caches. Runs were serial with at least 60 seconds between them. Wall time includes startup, full source identification and planning through process exit. Each run produced a usable review without cache hits. The OS file cache was left alone.
 
